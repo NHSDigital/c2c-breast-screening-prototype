@@ -50,6 +50,9 @@
 .slot.slot--appointment {
   padding-left: nhsuk-px-to-rem(44px);
   padding-right: nhsuk-px-to-rem(8px);
+  background-color: rgba(224, 228, 230, 0.5);
+  // background-color: rgba(255, 255, 255, 0.5);
+  border: 1px solid $nhsuk-border-colour;
 }
 
 .slot-appointment-cta {

@@ -20,18 +20,14 @@
 
 {% block content %}
 
-<div class="nhsuk-grid-row">
-  <div class="nhsuk-grid-column-three-quarters">
-    <h1 class="nhsuk-heading-l">
-      <span class="nhsuk-caption-l">Tuesday</span>
-      1 September 2026
-    </h1>
-  </div>
-  <div class="nhsuk-grid-column-one-quarter">
-    <p>
-      <a href="#" class="nhsuk-button nhsuk-button--small nhsuk-button--warning">Cancel this session</a>
-    </p>
-  </div>
+<div class="app-card-editable">
+  <h1 class="nhsuk-heading-l">
+    <span class="nhsuk-caption-l">Tuesday</span>
+    1 September 2026
+  </h1>
+  <p>
+    <a href="#" class="nhsuk-button nhsuk-button--small nhsuk-button--warning">Cancel this session</a>
+  </p>
 </div>
 
 <hr class="nhsuk-section-break nhsuk-section-break--m nhsuk-section-break--visible">
@@ -136,7 +132,12 @@
               <!-- slot metadata elements -->
               <span class="slot-metadata">
                 <span class="nhsuk-tag nhsuk-tag--orange">Hold</span><span
-                  class="nhsuk-tag nhsuk-tag--white app-tag--stacked">Rebooking</span> </span>
+                  class="nhsuk-tag nhsuk-tag--white app-tag--stacked">Rebooking</span>
+              </span>
+              <!-- appointment actions -->
+              <span class="slot-appointment-cta">
+                <a href="#" class="nhsuk-button nhsuk-button--secondary nhsuk-button--small">Book</a>
+              </span>
             </span>
           </label>
         </div>
@@ -156,6 +157,10 @@
               <span class="slot-metadata">
                 <span class="nhsuk-tag nhsuk-tag--orange">Hold</span><span
                   class="nhsuk-tag nhsuk-tag--white app-tag--stacked">Rebooking</span> </span>
+              <!-- appointment actions -->
+              <span class="slot-appointment-cta">
+                <a href="#" class="nhsuk-button nhsuk-button--secondary nhsuk-button--small">Book</a>
+              </span>
             </span>
           </label>
         </div>
@@ -175,6 +180,10 @@
               <span class="slot-metadata">
                 <span class="nhsuk-tag nhsuk-tag--orange">Hold</span><span
                   class="nhsuk-tag nhsuk-tag--white app-tag--stacked">Online booking</span> </span>
+              <!-- appointment actions -->
+              <span class="slot-appointment-cta">
+                <a href="#" class="nhsuk-button nhsuk-button--secondary nhsuk-button--small">Book</a>
+              </span>
             </span>
           </label>
         </div>
@@ -199,28 +208,34 @@
         </div>
       </div>
       <div class="slot slot--centred slot--appointment nhsuk-u-font-size-19">
-        <span class="slot-container">
+        <div class="slot-container">
           <!-- time elements -->
-          <span class="slot-time">
+          <div class="slot-time">
             09:18 <span class="slot-end nhsuk-u-secondary-text-colour">to 09:24</span>
             <br><span class="nhsuk-u-font-size-16 nhsuk-u-secondary-text-colour">6 minutes</span>
-          </span>
+          </div>
           <!-- slot metadata elements -->
-          <span class="slot-metadata">
-            <a href="#">MARQUARDT, Joanne</a>
-            <div class="nhsuk-u-secondary-text-colour nhsuk-u-font-code">999 054 3666</div>
-            <span class="nhsuk-tag nhsuk-tag--yellow app-tag--stacked">Special appointment</span><br>
-            <span class="nhsuk-u-secondary-text-colour nhsuk-u-font-size-16">Tiny note for a special appointment</span>
-          </span>
-          <span class="slot-metadata">
-            3 May 1971
-            <div class="nhsuk-u-secondary-text-colour">(55 years)</div>
-          </span>
+          <div class="slot-metadata">
+            <div class="slot-booking-participant-info">
+              <div>
+                <a href="#">MARQUARDT, Joanne</a>
+                <div class="nhsuk-u-font-code">NHS: 999 054 3666</div>
+              </div>
+              <div>
+                <div>3 May 1971</div>
+                <div class="nhsuk-u-secondary-text-colour">(55 years)</div>
+              </div>
+            </div>
+          </div>
+          <div class="slot-metadata">
+            <div class="nhsuk-tag nhsuk-tag--yellow app-tag--stacked">Special appointment</div>
+            <div class="nhsuk-u-secondary-text-colour nhsuk-u-font-size-16">Tiny note for a special appointment</div>
+          </div>
           <!-- appointment actions -->
           <span class="slot-appointment-cta">
-            <a href="#">Edit appointment</a>
+            <a href="#" class="nhsuk-button nhsuk-button--secondary nhsuk-button--small">Edit booking</a>
           </span>
-        </span>
+        </div>
       </div>
       <div class="slot slot--centred slot--appointment nhsuk-u-font-size-19">
         <span class="slot-container">
@@ -232,7 +247,7 @@
           <!-- slot metadata elements -->
           <span class="slot-metadata">
             <a href="#">O'NEILL, Marta</a>
-            <div class="nhsuk-u-secondary-text-colour nhsuk-u-font-code">999 195 4836</div>
+            <div class="nhsuk-u-font-code">NHS: 999 195 4836</div>
           </span>
           <span class="slot-metadata">
             3 May 1971
@@ -240,7 +255,7 @@
           </span>
           <!-- appointment actions -->
           <span class="slot-appointment-cta">
-            <a href="#">Edit appointment</a>
+            <a href="#" class="nhsuk-button nhsuk-button--secondary nhsuk-button--small">Edit booking</a>
           </span>
         </span>
       </div>
@@ -258,6 +273,10 @@
               </span>
               <!-- slot metadata elements -->
               <span class="slot-metadata">
+              </span>
+              <!-- appointment actions -->
+              <span class="slot-appointment-cta">
+                <a href="#" class="nhsuk-button nhsuk-button--secondary nhsuk-button--small">Book</a>
               </span>
             </span>
           </label>
@@ -303,24 +322,27 @@
           </label>
         </div>
       </div>
-      <div class="slot">
-        <div class="nhsuk-checkboxes__item">
-          <input class="nhsuk-checkboxes__input" id="computed-slot-13" name="computedSlots[]" type="checkbox"
-            value="13">
-
-          <label class="nhsuk-label nhsuk-checkboxes__label" for="computed-slot-13">
-            <span class="slot-container">
-              <!-- time elements -->
-              <span class="slot-time">
-                09:48 <span class="slot-end nhsuk-u-secondary-text-colour">to 09:54</span>
-                <br><span class="nhsuk-u-font-size-16 nhsuk-u-secondary-text-colour">6 minutes</span>
-              </span>
-              <!-- slot metadata elements -->
-              <span class="slot-metadata">
-              </span>
-            </span>
-          </label>
-        </div>
+      <div class="slot slot--centred slot--appointment nhsuk-u-font-size-19">
+        <span class="slot-container">
+          <!-- time elements -->
+          <span class="slot-time">
+            09:48 <span class="slot-end nhsuk-u-secondary-text-colour">to 09:54</span>
+            <br><span class="nhsuk-u-font-size-16 nhsuk-u-secondary-text-colour">6 minutes</span>
+          </span>
+          <!-- slot metadata elements -->
+          <span class="slot-metadata">
+            <a href="#">CARTER, Susan</a>
+            <div class="nhsuk-u-font-code">NHS: 999 287 9305</div>
+          </span>
+          <span class="slot-metadata">
+            19 Sep 1967
+            <div class="nhsuk-u-secondary-text-colour">(58 years)</div>
+          </span>
+          <!-- appointment actions -->
+          <span class="slot-appointment-cta">
+            <a href="#" class="nhsuk-button nhsuk-button--secondary nhsuk-button--small">Edit booking</a>
+          </span>
+        </span>
       </div>
       <div class="slot">
         <div class="nhsuk-checkboxes__item">
@@ -2416,7 +2438,60 @@
         <h3 class="nhsuk-card__heading nhsuk-u-font-size-19">
           Set slot types
         </h3>
-        <h4 class="nhsuk-heading-xs nhsuk-u-margin-bottom-2">
+        <details class="nhsuk-details">
+          <summary class="nhsuk-details__summary">
+            <span class="nhsuk-details__summary-text">
+              Hold (stop)
+            </span>
+          </summary>
+          <div class="nhsuk-details__text">
+            <ul class="nhsuk-list">
+              <li>
+                <button class="nhsuk-link" formaction="mark-special-appointment">Special appointment</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" formaction="mark-hold-rebooking">Rebooking</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" formaction="mark-hold-web-rebooking">Online booking</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" formaction="mark-hold-technical-recall">Technical recall</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" formaction="mark-hold-generic">Other</button>
+              </li>
+            </ul>
+          </div>
+        </details>
+        <details class="nhsuk-details">
+          <summary class="nhsuk-details__summary">
+            <span class="nhsuk-details__summary-text">
+              Non-bookable (cancel)
+            </span>
+          </summary>
+          <div class="nhsuk-details__text">
+            <ul class="nhsuk-list">
+              <li>
+                <button class="nhsuk-link" formaction="mark-special-appointment">Special appointment</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" formaction="mark-hold-rebooking">Rebooking</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" formaction="mark-hold-web-rebooking">Online booking</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" formaction="mark-hold-technical-recall">Technical recall</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" formaction="mark-hold-generic">Other</button>
+              </li>
+            </ul>
+          </div>
+        </details>
+
+        <!-- <h4 class="nhsuk-heading-xs nhsuk-u-margin-bottom-2">
           Held
         </h4>
         <ul class="nhsuk-list">
@@ -2455,7 +2530,7 @@
           <li>
             <button class="nhsuk-link" formaction="mark-non-bookable-generic">Other</button>
           </li>
-        </ul>
+        </ul> -->
       </div>
       <hr class="nhsuk-section-break nhsuk-section-break--m nhsuk-section-break--visible">
       <button class="nhsuk-link nhsuk-u-font-size-19 app-link--error" formaction="clear-slot-type">Reset selected</button>  
