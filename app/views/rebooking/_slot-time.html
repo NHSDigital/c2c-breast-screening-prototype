@@ -1,0 +1,13 @@
+{% macro formatTime(minutes) %}
+  {%- set hours = (minutes / 60) | int -%}
+  {%- set remainingMinutes = minutes % 60 -%}
+  {{- "0" if hours < 10 -}}{{- hours -}}:{{- "0" if remainingMinutes < 10 -}}{{- remainingMinutes -}}
+{% endmacro %}
+
+{% macro slotTime(index) %}
+  {%- set startTime = 510 + index * 10 -%}
+  {%- if index >= 5 -%}
+    {%- set startTime = startTime + 60 -%}
+  {%- endif -%}
+  {{ formatTime(startTime) }} <span class="nhsuk-u-secondary-text-colour nhsuk-u-font-size-16">to {{ formatTime(startTime + 10) }}</span>
+{% endmacro %}

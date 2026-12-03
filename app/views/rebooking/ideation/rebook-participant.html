@@ -35,7 +35,7 @@
       <span class="nhsuk-caption-l">Rebook participant</span>
       <span id="participant-name">RAHMAN, Amina</span>
     </h1>
-    <p class="nhsuk-body nhsuk-u-font-weight-bold nhsuk-u-visually-hidden">Current appointment:</p>
+    <p class="nhsuk-body nhsuk-body-s nhsuk-u-font-weight-bold nhsuk-u-margin-bottom-1">Current appointment:</p>
     <div id="current-appointment-date" class="nhsuk-body-s">Tuesday 01 Sep 2026, 08:30 (10 minutes)</div>
     <p id="participant-special-appointment" hidden>
       <span class="nhsuk-tag nhsuk-tag--yellow">Special appointment</span>
@@ -60,7 +60,7 @@
             </span>
           </div>
         </div>
-        <div class="nhsuk-form-group">
+        <!-- <div class="nhsuk-form-group">
           <fieldset class="nhsuk-fieldset">
             <legend class="nhsuk-fieldset__legend nhsuk-fieldset__legend--s">
               Slot type
@@ -83,7 +83,7 @@
               </div>
             </div>
           </fieldset>
-        </div>
+        </div> -->
         <div class="nhsuk-form-group">
           <fieldset class="nhsuk-fieldset">
             <legend class="nhsuk-fieldset__legend nhsuk-fieldset__legend--s">
@@ -108,7 +108,7 @@
             </div>
           </fieldset>
         </div>
-        <div class="nhsuk-form-group">
+        <!-- <div class="nhsuk-form-group">
           <fieldset class="nhsuk-fieldset">
             <legend class="nhsuk-fieldset__legend nhsuk-fieldset__legend--s">
               Held status
@@ -130,12 +130,12 @@
               </div>
             </div>
           </fieldset>
-        </div>
+        </div> -->
       </div>
     </div>
   </div>
 
-  {% include 'rebooking/_rebooking-slots.html' %}
+  {% include 'rebooking/ideation/_rebooking-slots.html' %}
 
   <div class="nhsuk-grid-column-one-quarter">
     <div id="new-appointment" hidden aria-live="polite">
@@ -159,5 +159,5 @@
 {% endblock %}
 
 {% block pageScripts %}
-{% include 'rebooking/_rebook-participant-scripts.html' %}
+{% include 'rebooking/ideation/_rebook-participant-scripts.html' %}
 {% endblock %}

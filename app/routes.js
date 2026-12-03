@@ -9,6 +9,7 @@ router.use(require('./routes/mission-1'));
 router.use(require('./routes/bso-management'));
 router.use(require('./routes/create-capacity-from-zero'));
 router.use(require('./routes/clinic-sessions'));
+router.use(require('./routes/rebooking'));
 
 const participantMonths = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',

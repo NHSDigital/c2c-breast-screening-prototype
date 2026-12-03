@@ -1,0 +1,125 @@
+{% extends 'layout.html' %}
+
+{% from "mission-1/current-iteration/includes/primary-navigation.html" import primaryNavigation %}
+{% from "rebooking/_slot-time.html" import slotTime %}
+{% block header %}
+  {{ primaryNavigation("Batches", serviceName, bsoName) }}
+{% endblock %}
+
+{% block beforeContent %}{% endblock %}
+
+{% block content %}
+
+  <div class="nhsuk-u-reading-width">
+    <h1 class="nhsuk-heading-l">
+      Book participants
+    </h1>
+  </div>
+  
+  <div class="nhsuk-grid-row">
+    <div class="nhsuk-grid-column-full">
+      <h2 class="nhsuk-heading-s">
+        {% if rebookingParticipants.length === 1 %}
+          You are booking 1 participant
+        {% else %}
+          You are booking {{ rebookingParticipants.length }} participants
+        {% endif %}
+      </h2>
+
+      <details class="nhsuk-details nhsuk-u-margin-bottom-0">
+        <summary class="nhsuk-details__summary">
+          <span class="nhsuk-details__summary-text">
+            Show chosen participants
+          </span>
+        </summary>
+        <div class="nhsuk-details__text">
+          <table class="nhsuk-table nhsuk-table--striped">
+            <thead class="nhsuk-table__head">
+              <tr class="nhsuk-table__row">
+                <th scope="col" class="nhsuk-table__header">
+                  Time
+                </th>
+                <th scope="col" class="nhsuk-table__header">
+                  NHS Number
+                </th>
+                <th scope="col" class="nhsuk-table__header">
+                  Name
+                </th>
+                <th scope="col" class="nhsuk-table__header">
+                  Date of birth
+                </th>
+              </tr>
+            </thead>
+            <tbody class="nhsuk-table__body">
+              {% for participant in rebookingParticipants %}
+                  <tr class="nhsuk-table__row">
+                    <td class="nhsuk-table__cell">{{ slotTime(loop.index0) }}</td>
+                    <td class="nhsuk-table__cell">
+                      <span class="nhsuk-u-font-code nhsuk-u-nowrap">{{ participant.nhs_number }}</span>
+                    </td>
+                    <td class="nhsuk-table__cell">{{ participant.display_name }}</td>
+                    <td class="nhsuk-table__cell">{{ participant.date_of_birth }}</td>
+                  </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+          
+      <h2 class="nhsuk-heading-s">into {{ data.clinicName }}</h2>
+      <details class="nhsuk-details">
+        <summary class="nhsuk-details__summary">
+          <span class="nhsuk-details__summary-text">
+            Show clinic details
+          </span>
+        </summary>
+        <div class="nhsuk-details__text">
+          {% from "_macros/clinic-listing.html" import clinic_listing %}
+          {{ clinic_listing({
+            controls: false,
+            clinics: [
+              {
+                clinic_name: data.clinicName,
+                clinic_id: data.clinicId,
+                clinic_location_name: data.locationName,
+                clinic_location_address_line_1: data.locationAddressLine1,
+                clinic_unit_name: data.unitName,
+                clinic_unit_id: data.unitId,
+                clinic_timespan: data.clinicTimespan,
+                clinic_length: data.clinicLength,
+                clinic_capacity_percent_booked: data.clinicCapacityPercentBooked,
+                clinic_capacity_available: data.clinicCapacityAvailable,
+                clinic_capacity_total: data.clinicCapacityTotal
+              }
+            ]
+          }) }}
+        </div>
+      </details>
+          
+      <div class="nhsuk-u-reading-width">
+        <div class="nhsuk-inset-text">
+          <span class="nhsuk-u-visually-hidden">Information: </span>
+          <p>Booking {{ rebookingParticipants.length }} people into this clinic will leave {{ data.clinicCapacityAvailable - rebookingParticipants.length }} slots available</p>
+          <p>Participants will be booked in the order you have specified. You can <a href="rearrange-participants">manually rearrange the order</a>.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="nhsuk-u-reading-width">
+    <div class="nhsuk-button-group">
+      <a href="06-booked" class="nhsuk-button">
+        Confirm
+      </a>
+      <a href="04-choose-participants" class="nhsuk-button nhsuk-button--secondary-solid">
+        Go back
+      </a>
+    </div>
+  </div>
+
+{% endblock %}
+
+{% block footer %}
+  {{ footer() }}
+{% endblock %}
