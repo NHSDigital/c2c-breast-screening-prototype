@@ -3,6 +3,10 @@ const express = require('express')
 
 const router = express.Router()
 
+// Isolated slot sketching
+router.use(require('./routes/chunks-sketch'));
+
+
 // Isolated September Test (Mission 1) routes
 router.use(require('./routes/mission-1'));
 //

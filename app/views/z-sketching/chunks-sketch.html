@@ -1,0 +1,263 @@
+{% extends 'layout.html' %}
+
+{% set pageName = "" %}
+
+{% block beforeContent %}
+<style>
+  /* local css here */
+
+</style>
+{% endblock %}
+
+{% block content %}
+
+  <h1 class="nhsuk-heading-l">Slot construction (chunks)</h1>
+
+  {% if errors %}
+    <div class="nhsuk-error-summary" data-module="nhsuk-error-summary" role="alert">
+      <h2 class="nhsuk-error-summary__title">There is a problem</h2>
+      <div class="nhsuk-error-summary__body">
+        <ul class="nhsuk-list nhsuk-error-summary__list">
+          {% for error in errors %}
+            <li>{{ error }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if success %}
+    <p class="nhsuk-panel nhsuk-panel--confirmation">{{ success }}</p>
+  {% endif %}
+
+  <div class="nhsuk-grid-row">
+    <div class="nhsuk-grid-column-two-thirds">
+
+      <form action="/z-sketching/chunks-sketch/delete-slots" method="post" id="session-structure">
+        <div id="slots-container" class="nhsuk-checkboxes nhsuk-checkboxes--small" data-module="nhsuk-checkboxes">
+
+          {% for chunk in chunks %}
+          {% if chunk.gapBefore %}
+          <div class="app-session-empty-time">
+            Empty time from {{ chunk.gapBefore.startTime }} to {{ chunk.gapBefore.endTime }}
+          </div>
+          {% endif %}
+          <fieldset class="nhsuk-fieldset app-session-slots-chunk">
+            <legend class="nhsuk-fieldset__legend nhsuk-fieldset__legend--m">Chunk starting at {{ chunk.startTime }}, ending at {{ chunk.endTime }}</legend>
+            {% for slot in chunk.slots %}
+            <div class="slot{% if slot.isNonBookable %} is-staff-break{% endif %}">
+              <div class="nhsuk-checkboxes__item">
+                <input class="nhsuk-checkboxes__input" id="computed-slot-{{ chunk.id }}-{{ slot.index }}" name="computedSlots[]" type="checkbox" value="{{ chunk.id }}-{{ slot.index }}">
+                <label class="nhsuk-label nhsuk-checkboxes__label" for="computed-slot-{{ chunk.id }}-{{ slot.index }}">
+                  <span class="slot-container">
+                    <!-- time elements -->
+                    <span class="slot-time">
+                      {{ slot.startTime }} <span class="slot-end nhsuk-u-secondary-text-colour">to {{ slot.endTime }}</span>
+                      <span class="nhsuk-u-font-size-16 nhsuk-u-secondary-text-colour">{{ slot.duration }} minutes</span>
+                    </span>
+                    <!-- slot metadata elements -->
+                    <span class="slot-metadata">
+                      {% if slot.isNonBookable %}
+                        <span class="nhsuk-tag nhsuk-tag--grey">Non-bookable</span>{% if slot.reason %}<span class="nhsuk-tag nhsuk-tag--white app-tag--stacked">{{ slot.reason | capitalize }}</span>{% endif %}
+                      {% elseif slot.isSpecialAppointment %}
+                        <span class="nhsuk-tag nhsuk-tag--orange">Hold</span><span class="nhsuk-tag nhsuk-tag--yellow app-tag--stacked">Special appointment</span>
+                      {% elseif slot.isHold %}
+                        <span class="nhsuk-tag nhsuk-tag--orange">Hold</span>{% if slot.reason %}<span class="nhsuk-tag nhsuk-tag--white app-tag--stacked">{{ slot.reason | capitalize }}</span>{% endif %}
+                      {% endif %}
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </div>
+            {% endfor %}
+          </fieldset>
+          {% else %}
+            <div class="nhsuk-card nhsuk-card--warning">
+              <div class="nhsuk-card__content">
+                <h3 class="nhsuk-u-font-size-22 nhsuk-card__heading">
+                  <span role="text">
+                    <span class="nhsuk-u-visually-hidden">Important: </span>No chunks yet
+                  </span>
+                </h3>
+                <div class="nhsuk-card__description">
+                  <p>
+                    There are no chunks yet. Add chunks to build up your session.
+                  </p>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </form>
+
+    </div>
+
+    <div class="nhsuk-grid-column-one-third app-side-panel">
+    
+      <div class="nhsuk-card nhsuk-card--feature app-card--feature-light-grey nhsuk-u-margin-top-0">
+        <div class="nhsuk-card__content">
+          <h3 class="nhsuk-card__heading nhsuk-u-font-size-19">
+            Define slot structure
+          </h3>
+          <details class="nhsuk-details">
+            <summary class="nhsuk-details__summary">
+              <span class="nhsuk-details__summary-text">
+                Insert slots
+              </span>
+            </summary>
+            <div class="nhsuk-details__text">
+              <form action="/z-sketching/chunks-sketch" method="post" id="insert-slots-form">
+                <div class="nhsuk-form-group">
+                  <label class="nhsuk-label" for="start-time">Start time in 24 hour format</label>
+                  <div class="nhsuk-hint" id="example-with-hint-text-hint">
+                    for example 1400
+                  </div>
+                  <input type="text" class="nhsuk-input nhsuk-input--width-4" name="start-time" id="start-time" value="{{ values.startTime if errors and values else '' }}">
+                </div>
+                <div class="nhsuk-form-group">
+                  <label class="nhsuk-label" for="slot-duration">Slot duration</label>
+                  <div class="nhsuk-hint" id="example-with-hint-text-hint">
+                    In minutes
+                  </div>
+                  <input type="text" class="nhsuk-input nhsuk-input--width-4" name="slot-duration" id="slot-duration" value="{{ values.slotDuration if errors and values else '' }}">
+                </div>
+                <div class="nhsuk-form-group">
+                  <label class="nhsuk-label" for="slot-count">Number of slots</label>
+                  <input type="text" class="nhsuk-input nhsuk-input--width-4" name="slot-count" id="slot-count" value="{{ values.slotCount if errors and values else '' }}">
+                </div>
+                <div class="nhsuk-form-group" id="insert-slots-end-time" aria-live="polite" hidden>
+                  Last slot ends at <span id="insert-slots-end-time-value">TIME</span>
+                </div>
+                <button type="submit" class="nhsuk-button nhsuk-button--secondary-solid nhsuk-button--small">Add slots</button>
+              </form>
+            </div>
+          </details>
+          <hr class="nhsuk-section-break nhsuk-section-break--m nhsuk-section-break--visible">
+          <button class="nhsuk-link nhsuk-u-font-size-19 app-link--error" type="submit" form="session-structure" formaction="/z-sketching/chunks-sketch/delete-slots">Delete selected slots</button>  
+        </div>
+      </div>
+
+      <div class="nhsuk-card nhsuk-card--feature app-card--feature-light-grey nhsuk-u-margin-top-0">
+        <div class="nhsuk-card__content">
+          <h3 class="nhsuk-card__heading nhsuk-u-font-size-19">
+            Set slot types
+          </h3>
+          <details class="nhsuk-details">
+            <summary class="nhsuk-details__summary">
+              <span class="nhsuk-details__summary-text">
+                Hold (stop)
+              </span>
+            </summary>
+            <div class="nhsuk-details__text">
+              <ul class="nhsuk-list">
+                <li>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-special-appointment">Special appointment</button>
+                </li>
+                <li>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-hold-rebooking">Rebooking</button>
+                </li>
+                <li>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-hold-web-rebooking">Online booking</button>
+                </li>
+                <li>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-hold-technical-recall">Technical recall</button>
+                </li>
+                <li>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-hold-generic">Other</button>
+                </li>
+              </ul>
+            </div>
+          </details>
+          <details class="nhsuk-details">
+            <summary class="nhsuk-details__summary">
+              <span class="nhsuk-details__summary-text">
+                Non-bookable (cancel)
+              </span>
+            </summary>
+            <div class="nhsuk-details__text">
+              <ul class="nhsuk-list">
+                <li>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-staff-break">Staff break</button>
+                </li>
+                <li>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-staff-meeting">Staff meeting</button>
+                </li>
+                <li>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-admin">Admin</button>
+                </li>
+                <li>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-downtime">Downtime</button>
+                </li>
+                <li>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-non-bookable-generic">Other</button>
+                </li>
+              </ul>
+            </div>
+          </details>
+        </div>
+        <hr class="nhsuk-section-break nhsuk-section-break--m nhsuk-section-break--visible">
+        <button class="nhsuk-link nhsuk-u-font-size-19 app-link--error" form="session-structure" formaction="/z-sketching/chunks-sketch/clear-slot-type">Reset selected</button>  
+      </div>
+
+    </div>
+  </div>
+  
+  <div class="nhsuk-grid-row">
+    <div class="nhsuk-grid-column-full">
+      <!-- controls to add new chunks -->
+
+    </div>
+  </div>
+
+<hr>
+<div>
+  {{ button({
+    text: "Reset all prototype session data",
+    classes: "nhsuk-button--warning",
+    href: "/prototype-admin/reset?returnPage=" + (currentPage | urlencode)
+  }) }}
+</div>
+
+{% endblock %}
+
+{% block pageScripts %}
+  <script type="text/javascript">
+    (function () {
+      var form = document.getElementById('insert-slots-form')
+      var output = document.getElementById('insert-slots-end-time')
+      var outputValue = document.getElementById('insert-slots-end-time-value')
+      if (!form || !output || !outputValue) return
+
+      var startInput = form.querySelector('#start-time')
+      var durationInput = form.querySelector('#slot-duration')
+      var countInput = form.querySelector('#slot-count')
+
+      function pad (number) {
+        return String(number).padStart(2, '0')
+      }
+
+      // Uses the same rules as the server-side validation
+      function update () {
+        var start = startInput.value.trim()
+        var duration = durationInput.value.trim()
+        var count = countInput.value.trim()
+        var validStart = /^\d{4}$/.test(start) && Number(start.slice(0, 2)) <= 23 && Number(start.slice(2)) <= 59
+        var validNumbers = /^[1-9]\d*$/.test(duration) && /^[1-9]\d*$/.test(count)
+
+        if (!validStart || !validNumbers) {
+          output.hidden = true
+          return
+        }
+
+        var startMinutes = Number(start.slice(0, 2)) * 60 + Number(start.slice(2))
+        var endMinutes = (startMinutes + Number(duration) * Number(count)) % 1440
+
+        outputValue.textContent = pad(Math.floor(endMinutes / 60)) + ':' + pad(endMinutes % 60)
+        output.hidden = false
+      }
+
+      form.addEventListener('input', update)
+      update()
+    })()
+  </script>
+{% endblock %}
