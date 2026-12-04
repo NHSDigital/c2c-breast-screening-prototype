@@ -17,15 +17,21 @@ function buildSlots (values) {
   const { start: startMinutes } = chunkTimeRange(values)
   const duration = Number(values.slotDuration)
   const count = Number(values.slotCount)
+  const slotTypes = values.slotTypes || {}
 
   return Array.from({ length: count }, function (_, index) {
     const slotStart = startMinutes + (index * duration)
+    const type = slotTypes[index] || {}
 
     return {
       index,
       startTime: formatTime(slotStart),
       endTime: formatTime(slotStart + duration),
-      duration
+      duration,
+      isNonBookable: type.kind === 'nonBookable',
+      isHold: type.kind === 'hold',
+      isSpecialAppointment: type.kind === 'specialAppointment',
+      reason: type.reason || null
     }
   })
 }
@@ -139,9 +145,8 @@ router.post(path, function (req, res) {
   })
 })
 
-router.post(`${path}/delete-slots`, function (req, res) {
-  const chunks = getChunks(req.session.data)
-  const submitted = (req.body || {}).computedSlots
+function parseSelections (chunks, body, emptyError) {
+  const submitted = (body || {}).computedSlots
   // The prototype kit submits '_unchecked' for each unchecked checkbox
   const selections = (submitted === undefined ? [] : [].concat(submitted))
     .filter(selection => selection !== '_unchecked')
@@ -150,7 +155,7 @@ router.post(`${path}/delete-slots`, function (req, res) {
   const chunksById = new Map(chunks.map(chunk => [chunk.id, chunk]))
 
   if (selections.length === 0) {
-    errors.push('Select at least one slot to delete.')
+    errors.push(emptyError)
   } else {
     for (const selection of selections) {
       const match = typeof selection === 'string' && /^([0-9a-f-]+)-(0|[1-9]\d*)$/.exec(selection)
@@ -166,6 +171,13 @@ router.post(`${path}/delete-slots`, function (req, res) {
       selectedByChunk.get(chunk.id).add(index)
     }
   }
+
+  return { errors, selectedByChunk }
+}
+
+router.post(`${path}/delete-slots`, function (req, res) {
+  const chunks = getChunks(req.session.data)
+  const { errors, selectedByChunk } = parseSelections(chunks, req.body, 'Select at least one slot to delete.')
 
   if (errors.length > 0) {
     return res.render(view, { errors, ...renderSchedule(chunks) })
@@ -189,12 +201,19 @@ router.post(`${path}/delete-slots`, function (req, res) {
         if (runStart === null) runStart = index
       } else if (runStart !== null) {
         const startMinutes = start + runStart * duration
+        const slotTypes = {}
+        for (let oldIndex = runStart; oldIndex < index; oldIndex++) {
+          const type = (chunk.slotTypes || {})[oldIndex]
+          if (type) slotTypes[oldIndex - runStart] = type
+        }
+
         remainingChunks.push({
           id: randomUUID(),
           startTime: formatTime(startMinutes).replace(':', ''),
           startMinutes,
           slotDuration: chunk.slotDuration,
-          slotCount: String(index - runStart)
+          slotCount: String(index - runStart),
+          slotTypes
         })
         runStart = null
       }
@@ -203,6 +222,54 @@ router.post(`${path}/delete-slots`, function (req, res) {
 
   req.session.data.chunksSketch = remainingChunks
   res.redirect(path)
+})
+
+// A missing type clears the slot; a missing reason means "Other"
+function slotTypeHandler (type) {
+  return function (req, res) {
+    const chunks = getChunks(req.session.data)
+    const { errors, selectedByChunk } = parseSelections(chunks, req.body, 'Select at least one slot.')
+
+    if (errors.length > 0) {
+      return res.render(view, { errors, ...renderSchedule(chunks) })
+    }
+
+    chunks.forEach(function (chunk) {
+      const selected = selectedByChunk.get(chunk.id)
+      if (!selected) return
+
+      const slotTypes = { ...(chunk.slotTypes || {}) }
+      selected.forEach(function (index) {
+        if (type) {
+          slotTypes[index] = { ...type }
+        } else {
+          delete slotTypes[index]
+        }
+      })
+      chunk.slotTypes = slotTypes
+    })
+
+    req.session.data.chunksSketch = chunks
+    res.redirect(path)
+  }
+}
+
+const slotTypeRoutes = {
+  'mark-special-appointment': { kind: 'specialAppointment' },
+  'mark-hold-rebooking': { kind: 'hold', reason: 'rebooking' },
+  'mark-hold-web-rebooking': { kind: 'hold', reason: 'online booking' },
+  'mark-hold-technical-recall': { kind: 'hold', reason: 'technical recall' },
+  'mark-hold-generic': { kind: 'hold' },
+  'mark-staff-break': { kind: 'nonBookable', reason: 'staff break' },
+  'mark-staff-meeting': { kind: 'nonBookable', reason: 'staff meeting' },
+  'mark-admin': { kind: 'nonBookable', reason: 'admin' },
+  'mark-downtime': { kind: 'nonBookable', reason: 'downtime' },
+  'mark-non-bookable-generic': { kind: 'nonBookable' },
+  'clear-slot-type': null
+}
+
+Object.entries(slotTypeRoutes).forEach(function ([action, type]) {
+  router.post(`${path}/${action}`, slotTypeHandler(type))
 })
 
 module.exports = router

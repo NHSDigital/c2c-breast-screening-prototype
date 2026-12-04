@@ -45,7 +45,7 @@
           <fieldset class="nhsuk-fieldset app-session-slots-chunk">
             <legend class="nhsuk-fieldset__legend nhsuk-fieldset__legend--m">Chunk starting at {{ chunk.startTime }}, ending at {{ chunk.endTime }}</legend>
             {% for slot in chunk.slots %}
-            <div class="slot">
+            <div class="slot{% if slot.isNonBookable %} is-staff-break{% endif %}">
               <div class="nhsuk-checkboxes__item">
                 <input class="nhsuk-checkboxes__input" id="computed-slot-{{ chunk.id }}-{{ slot.index }}" name="computedSlots[]" type="checkbox" value="{{ chunk.id }}-{{ slot.index }}">
                 <label class="nhsuk-label nhsuk-checkboxes__label" for="computed-slot-{{ chunk.id }}-{{ slot.index }}">
@@ -56,7 +56,15 @@
                       <span class="nhsuk-u-font-size-16 nhsuk-u-secondary-text-colour">{{ slot.duration }} minutes</span>
                     </span>
                     <!-- slot metadata elements -->
-                    <span class="slot-metadata"></span>
+                    <span class="slot-metadata">
+                      {% if slot.isNonBookable %}
+                        <span class="nhsuk-tag nhsuk-tag--grey">Non-bookable</span>{% if slot.reason %}<span class="nhsuk-tag nhsuk-tag--white app-tag--stacked">{{ slot.reason | capitalize }}</span>{% endif %}
+                      {% elseif slot.isSpecialAppointment %}
+                        <span class="nhsuk-tag nhsuk-tag--orange">Hold</span><span class="nhsuk-tag nhsuk-tag--yellow app-tag--stacked">Special appointment</span>
+                      {% elseif slot.isHold %}
+                        <span class="nhsuk-tag nhsuk-tag--orange">Hold</span>{% if slot.reason %}<span class="nhsuk-tag nhsuk-tag--white app-tag--stacked">{{ slot.reason | capitalize }}</span>{% endif %}
+                      {% endif %}
+                    </span>
                   </span>
                 </label>
               </div>
@@ -122,7 +130,7 @@
             </div>
           </details>
           <hr class="nhsuk-section-break nhsuk-section-break--m nhsuk-section-break--visible">
-          <button class="nhsuk-link nhsuk-u-font-size-19 app-link--error" type="submit" form="session-structure">Delete selected slots</button>  
+          <button class="nhsuk-link nhsuk-u-font-size-19 app-link--error" type="submit" form="session-structure" formaction="/z-sketching/chunks-sketch/delete-slots">Delete selected slots</button>  
         </div>
       </div>
 
@@ -140,19 +148,19 @@
             <div class="nhsuk-details__text">
               <ul class="nhsuk-list">
                 <li>
-                  <button class="nhsuk-link" formaction="mark-special-appointment">Special appointment</button>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-special-appointment">Special appointment</button>
                 </li>
                 <li>
-                  <button class="nhsuk-link" formaction="mark-hold-rebooking">Rebooking</button>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-hold-rebooking">Rebooking</button>
                 </li>
                 <li>
-                  <button class="nhsuk-link" formaction="mark-hold-web-rebooking">Online booking</button>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-hold-web-rebooking">Online booking</button>
                 </li>
                 <li>
-                  <button class="nhsuk-link" formaction="mark-hold-technical-recall">Technical recall</button>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-hold-technical-recall">Technical recall</button>
                 </li>
                 <li>
-                  <button class="nhsuk-link" formaction="mark-hold-generic">Other</button>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-hold-generic">Other</button>
                 </li>
               </ul>
             </div>
@@ -166,26 +174,26 @@
             <div class="nhsuk-details__text">
               <ul class="nhsuk-list">
                 <li>
-                  <button class="nhsuk-link" formaction="mark-special-appointment">Special appointment</button>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-staff-break">Staff break</button>
                 </li>
                 <li>
-                  <button class="nhsuk-link" formaction="mark-hold-rebooking">Rebooking</button>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-staff-meeting">Staff meeting</button>
                 </li>
                 <li>
-                  <button class="nhsuk-link" formaction="mark-hold-web-rebooking">Online booking</button>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-admin">Admin</button>
                 </li>
                 <li>
-                  <button class="nhsuk-link" formaction="mark-hold-technical-recall">Technical recall</button>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-downtime">Downtime</button>
                 </li>
                 <li>
-                  <button class="nhsuk-link" formaction="mark-hold-generic">Other</button>
+                  <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-non-bookable-generic">Other</button>
                 </li>
               </ul>
             </div>
           </details>
         </div>
         <hr class="nhsuk-section-break nhsuk-section-break--m nhsuk-section-break--visible">
-        <button class="nhsuk-link nhsuk-u-font-size-19 app-link--error" formaction="clear-slot-type">Reset selected</button>  
+        <button class="nhsuk-link nhsuk-u-font-size-19 app-link--error" form="session-structure" formaction="/z-sketching/chunks-sketch/clear-slot-type">Reset selected</button>  
       </div>
 
     </div>
