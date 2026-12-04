@@ -106,7 +106,7 @@
               </span>
             </summary>
             <div class="nhsuk-details__text">
-              <form action="/z-sketching/chunks-sketch" method="post">
+              <form action="/z-sketching/chunks-sketch" method="post" id="insert-slots-form">
                 <div class="nhsuk-form-group">
                   <label class="nhsuk-label" for="start-time">Start time in 24 hour format</label>
                   <div class="nhsuk-hint" id="example-with-hint-text-hint">
@@ -124,6 +124,9 @@
                 <div class="nhsuk-form-group">
                   <label class="nhsuk-label" for="slot-count">Number of slots</label>
                   <input type="text" class="nhsuk-input nhsuk-input--width-4" name="slot-count" id="slot-count" value="{{ values.slotCount if errors and values else '' }}">
+                </div>
+                <div class="nhsuk-form-group" id="insert-slots-end-time" aria-live="polite" hidden>
+                  Last slot ends at <span id="insert-slots-end-time-value">TIME</span>
                 </div>
                 <button type="submit" class="nhsuk-button nhsuk-button--secondary-solid nhsuk-button--small">Add slots</button>
               </form>
@@ -219,6 +222,42 @@
 
 {% block pageScripts %}
   <script type="text/javascript">
-    // page scripts here
+    (function () {
+      var form = document.getElementById('insert-slots-form')
+      var output = document.getElementById('insert-slots-end-time')
+      var outputValue = document.getElementById('insert-slots-end-time-value')
+      if (!form || !output || !outputValue) return
+
+      var startInput = form.querySelector('#start-time')
+      var durationInput = form.querySelector('#slot-duration')
+      var countInput = form.querySelector('#slot-count')
+
+      function pad (number) {
+        return String(number).padStart(2, '0')
+      }
+
+      // Uses the same rules as the server-side validation
+      function update () {
+        var start = startInput.value.trim()
+        var duration = durationInput.value.trim()
+        var count = countInput.value.trim()
+        var validStart = /^\d{4}$/.test(start) && Number(start.slice(0, 2)) <= 23 && Number(start.slice(2)) <= 59
+        var validNumbers = /^[1-9]\d*$/.test(duration) && /^[1-9]\d*$/.test(count)
+
+        if (!validStart || !validNumbers) {
+          output.hidden = true
+          return
+        }
+
+        var startMinutes = Number(start.slice(0, 2)) * 60 + Number(start.slice(2))
+        var endMinutes = (startMinutes + Number(duration) * Number(count)) % 1440
+
+        outputValue.textContent = pad(Math.floor(endMinutes / 60)) + ':' + pad(endMinutes % 60)
+        output.hidden = false
+      }
+
+      form.addEventListener('input', update)
+      update()
+    })()
   </script>
 {% endblock %}
