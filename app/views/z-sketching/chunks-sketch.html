@@ -63,6 +63,21 @@
             </div>
             {% endfor %}
           </fieldset>
+          {% else %}
+            <div class="nhsuk-card nhsuk-card--warning">
+              <div class="nhsuk-card__content">
+                <h3 class="nhsuk-u-font-size-22 nhsuk-card__heading">
+                  <span role="text">
+                    <span class="nhsuk-u-visually-hidden">Important: </span>No chunks yet
+                  </span>
+                </h3>
+                <div class="nhsuk-card__description">
+                  <p>
+                    There are no chunks yet. Add chunks to build up your session.
+                  </p>
+                </div>
+              </div>
+            </div>
           {% endfor %}
         </div>
       </form>
@@ -76,7 +91,7 @@
     </div>
   </div>
   
-  <div class="nhsuk-grid-row" style="position: sticky; bottom: 0; background-color: antiquewhite;">
+  <div class="nhsuk-grid-row" style="position: sticky; bottom: 0; background-color: #f0f4f5; padding-top: 1rem;">
     <div class="nhsuk-grid-column-full">
       <!-- controls to add new chunks -->
       <form action="/z-sketching/chunks-sketch" method="post">
