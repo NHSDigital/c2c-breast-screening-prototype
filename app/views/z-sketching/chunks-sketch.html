@@ -67,13 +67,22 @@
         </div>
       </form>
 
-      <hr>
-
+    </div>
+    <div class="nhsuk-grid-column-one-third app-side-panel">
+      <!-- slot control elements here -->
+      <button type="submit" class="nhsuk-button nhsuk-button--secondary nhsuk-button--small" form="session-structure">
+        Delete selected slots
+      </button>
+    </div>
+  </div>
+  
+  <div class="nhsuk-grid-row" style="position: sticky; bottom: 0; background-color: antiquewhite;">
+    <div class="nhsuk-grid-column-full">
       <!-- controls to add new chunks -->
-      <form action="/z-sketching/chunks-sketch" method="post" style="position: sticky; bottom: 0; background-color: antiquewhite;">
+      <form action="/z-sketching/chunks-sketch" method="post">
         <div class="nhsuk-fieldset app-session-slots-chunk-add">
-          <h2 class="nhsuk-heading-m">Insert a chunk</h2>
           <div style="display: flex; gap: 2em;">
+            <h2 class="nhsuk-heading-m">Insert a chunk</h2>
             <div class="nhsuk-form-group">
               <label class="nhsuk-label" for="start-time">Start time in 24 hour format</label>
               <div class="nhsuk-hint" id="example-with-hint-text-hint">
@@ -99,13 +108,6 @@
           </div>
         </div>
       </form>
-
-    </div>
-    <div class="nhsuk-grid-column-one-third app-side-panel">
-      <!-- slot control elements here -->
-      <button type="submit" class="nhsuk-button nhsuk-button--secondary nhsuk-button--small" form="session-structure">
-        Delete selected slots
-      </button>
     </div>
   </div>
 
