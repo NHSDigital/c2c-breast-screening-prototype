@@ -13,29 +13,99 @@
 
   <h1 class="nhsuk-heading-l">Slot construction (chunks)</h1>
 
+  {% if errors %}
+    <div class="nhsuk-error-summary" data-module="nhsuk-error-summary" role="alert">
+      <h2 class="nhsuk-error-summary__title">There is a problem</h2>
+      <div class="nhsuk-error-summary__body">
+        <ul class="nhsuk-list nhsuk-error-summary__list">
+          {% for error in errors %}
+            <li>{{ error }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if success %}
+    <p class="nhsuk-panel nhsuk-panel--confirmation">{{ success }}</p>
+  {% endif %}
+
   <div class="nhsuk-grid-row">
     <div class="nhsuk-grid-column-two-thirds">
-      <!-- chunk elements get inserted here -->
-      <div class="app-session-slots-chunk">
-        <h2>Example chunk</h2>
-        
-      </div>
+
+      <form action="/z-sketching/chunks-sketch/delete-slots" method="post" id="session-structure">
+        <div id="slots-container" class="nhsuk-checkboxes nhsuk-checkboxes--small" data-module="nhsuk-checkboxes">
+
+          {% for chunk in chunks %}
+          {% if chunk.gapBefore %}
+          <div class="app-session-empty-time">
+            Empty time from {{ chunk.gapBefore.startTime }} to {{ chunk.gapBefore.endTime }}
+          </div>
+          {% endif %}
+          <fieldset class="nhsuk-fieldset app-session-slots-chunk">
+            <legend class="nhsuk-fieldset__legend nhsuk-fieldset__legend--m">Chunk starting at {{ chunk.startTime }}, ending at {{ chunk.endTime }}</legend>
+            {% for slot in chunk.slots %}
+            <div class="slot">
+              <div class="nhsuk-checkboxes__item">
+                <input class="nhsuk-checkboxes__input" id="computed-slot-{{ chunk.id }}-{{ slot.index }}" name="computedSlots[]" type="checkbox" value="{{ chunk.id }}-{{ slot.index }}">
+                <label class="nhsuk-label nhsuk-checkboxes__label" for="computed-slot-{{ chunk.id }}-{{ slot.index }}">
+                  <span class="slot-container">
+                    <!-- time elements -->
+                    <span class="slot-time">
+                      {{ slot.startTime }} <span class="slot-end nhsuk-u-secondary-text-colour">to {{ slot.endTime }}</span>
+                      <span class="nhsuk-u-font-size-16 nhsuk-u-secondary-text-colour">{{ slot.duration }} minutes</span>
+                    </span>
+                    <!-- slot metadata elements -->
+                    <span class="slot-metadata"></span>
+                  </span>
+                </label>
+              </div>
+            </div>
+            {% endfor %}
+          </fieldset>
+          {% endfor %}
+        </div>
+      </form>
+
+      <hr>
 
       <!-- controls to add new chunks -->
-      <form action="">
-        Start time
-        <input type="text" name="start-time" id="start-time" value="">
-        Slot duration
-        <input type="text" name="slot-duration" id="slot-duration" value="">
-        How many slots
-        <input type="text" name="slot-count" id="slot-count" value="">
-        <button type="submit">Add chunk</button>
+      <form action="/z-sketching/chunks-sketch" method="post" style="position: sticky; bottom: 0; background-color: antiquewhite;">
+        <div class="nhsuk-fieldset app-session-slots-chunk-add">
+          <h2 class="nhsuk-heading-m">Insert a chunk</h2>
+          <div style="display: flex; gap: 2em;">
+            <div class="nhsuk-form-group">
+              <label class="nhsuk-label" for="start-time">Start time in 24 hour format</label>
+              <div class="nhsuk-hint" id="example-with-hint-text-hint">
+                for example 1400
+              </div>
+              <input type="text" class="nhsuk-input nhsuk-input--width-4" name="start-time" id="start-time" value="{{ values.startTime if errors and values else '' }}">
+            </div>
+            <div class="nhsuk-form-group">
+              <label class="nhsuk-label" for="slot-duration">Slot duration</label>
+              <div class="nhsuk-hint" id="example-with-hint-text-hint">
+                In minutes
+              </div>
+              <input type="text" class="nhsuk-input nhsuk-input--width-4" name="slot-duration" id="slot-duration" value="{{ values.slotDuration if errors and values else '' }}">
+            </div>
+            <div class="nhsuk-form-group">
+              <label class="nhsuk-label" for="slot-count">Number of slots</label>
+              <div class="nhsuk-hint" id="example-with-hint-text-hint">
+                fun
+              </div>
+              <input type="text" class="nhsuk-input nhsuk-input--width-4" name="slot-count" id="slot-count" value="{{ values.slotCount if errors and values else '' }}">
+            </div>
+            <button style="align-self: flex-end;" type="submit" class="nhsuk-button nhsuk-button--secondary-solid nhsuk-button--small">Add chunk</button>
+          </div>
+        </div>
       </form>
 
     </div>
-    <div class="nhsuk-grid-column-one-third">
+    <div class="nhsuk-grid-column-one-third app-side-panel">
       <!-- slot control elements here -->
-
+      <button type="submit" class="nhsuk-button nhsuk-button--secondary nhsuk-button--small" form="session-structure">
+        Delete selected slots
+      </button>
     </div>
   </div>
 
