@@ -226,8 +226,6 @@
                 <div class="nhsuk-u-secondary-text-colour">(55 years)</div>
               </div>
             </div>
-          </div>
-          <div class="slot-metadata">
             <div class="nhsuk-tag nhsuk-tag--yellow app-tag--stacked">Special appointment</div>
             <div class="nhsuk-u-secondary-text-colour nhsuk-u-font-size-16">Tiny note for a special appointment</div>
           </div>
@@ -238,26 +236,30 @@
         </div>
       </div>
       <div class="slot slot--centred slot--appointment nhsuk-u-font-size-19">
-        <span class="slot-container">
+        <div class="slot-container">
           <!-- time elements -->
-          <span class="slot-time">
+          <div class="slot-time">
             09:24 <span class="slot-end nhsuk-u-secondary-text-colour">to 09:30</span>
             <br><span class="nhsuk-u-font-size-16 nhsuk-u-secondary-text-colour">6 minutes</span>
-          </span>
+          </div>
           <!-- slot metadata elements -->
-          <span class="slot-metadata">
-            <a href="#">O'NEILL, Marta</a>
-            <div class="nhsuk-u-font-code">NHS: 999 195 4836</div>
-          </span>
-          <span class="slot-metadata">
-            3 May 1971
-            <div class="nhsuk-u-secondary-text-colour">(55 years)</div>
-          </span>
+          <div class="slot-metadata">
+            <div class="slot-booking-participant-info">
+              <div>
+                <a href="#">O'NEILL, Marta</a>
+                <div class="nhsuk-u-font-code">NHS: 999 195 4836</div>
+              </div>
+              <div>
+                <div>3 May 1971</div>
+                <div class="nhsuk-u-secondary-text-colour">(55 years)</div>
+              </div>
+            </div>
+          </div>
           <!-- appointment actions -->
-          <span class="slot-appointment-cta">
+          <div class="slot-appointment-cta">
             <a href="#" class="nhsuk-button nhsuk-button--secondary nhsuk-button--small">Edit booking</a>
-          </span>
-        </span>
+          </div>
+        </div>
       </div>
       <div class="slot">
         <div class="nhsuk-checkboxes__item">
@@ -323,26 +325,30 @@
         </div>
       </div>
       <div class="slot slot--centred slot--appointment nhsuk-u-font-size-19">
-        <span class="slot-container">
+        <div class="slot-container">
           <!-- time elements -->
-          <span class="slot-time">
+          <div class="slot-time">
             09:48 <span class="slot-end nhsuk-u-secondary-text-colour">to 09:54</span>
             <br><span class="nhsuk-u-font-size-16 nhsuk-u-secondary-text-colour">6 minutes</span>
-          </span>
+          </div>
           <!-- slot metadata elements -->
-          <span class="slot-metadata">
-            <a href="#">CARTER, Susan</a>
-            <div class="nhsuk-u-font-code">NHS: 999 287 9305</div>
-          </span>
-          <span class="slot-metadata">
-            19 Sep 1967
-            <div class="nhsuk-u-secondary-text-colour">(58 years)</div>
-          </span>
+          <div class="slot-metadata">
+            <div class="slot-booking-participant-info">
+              <div>
+                <a href="#">CARTER, Susan</a>
+                <div class="nhsuk-u-font-code">NHS: 999 287 9305</div>
+              </div>
+              <div>
+                <div>19 Sep 1967</div>
+                <div class="nhsuk-u-secondary-text-colour">(58 years)</div>
+              </div>
+            </div>
+          </div>
           <!-- appointment actions -->
-          <span class="slot-appointment-cta">
+          <div class="slot-appointment-cta">
             <a href="#" class="nhsuk-button nhsuk-button--secondary nhsuk-button--small">Edit booking</a>
-          </span>
-        </span>
+          </div>
+        </div>
       </div>
       <div class="slot">
         <div class="nhsuk-checkboxes__item">
@@ -2536,7 +2542,7 @@
       <button class="nhsuk-link nhsuk-u-font-size-19 app-link--error" formaction="clear-slot-type">Reset selected</button>  
     </div>
     
-    <div class="nhsuk-card nhsuk-card--feature app-card--feature-light-grey nhsuk-u-margin-top-0 nhsuk-u-margin-bottom-4">
+    <div class="nhsuk-card nhsuk-card--feature app-card--feature-light-grey nhsuk-u-margin-top-0">
       <div class="nhsuk-card__content">
         <h3 class="nhsuk-card__heading nhsuk-u-font-size-19">
           Combine slots
@@ -2551,78 +2557,27 @@
         </ul>
       </div>
     </div>
+    
+    <div class="nhsuk-card nhsuk-card--feature app-card--feature-light-grey nhsuk-u-margin-top-0">
+      <div class="nhsuk-card__content">
+        <h3 class="nhsuk-card__heading nhsuk-u-font-size-19">
+          Edit slots
+        </h3>
+        <ul class="nhsuk-list">
+          <li>
+            <button class="nhsuk-link nhsuk-u-font-size-19" formaction="edit-slots">Edit slot duration</button>
+          </li>
+          <li>
+            <button class="nhsuk-link nhsuk-u-font-size-19" formaction="insert-slots">Insert slots</button> 
+          </li>
+        </ul>
+      </div>
+    </div>
+
   </div>
 
 </div>
 {% endblock %}
 
 {% block pageScripts %}
-<script>
-  // Submits slot actions in the background and swaps in the server-rendered result; falls back to a normal submit on failure
-  (function () {
-    var form = document.querySelector('#slots-container').closest('form')
-    var enhancedActions = [
-      'mark-staff-break',
-      'mark-staff-meeting',
-      'mark-admin',
-      'mark-downtime',
-      'mark-non-bookable-generic',
-      'clear-slot-type',
-      'mark-hold-rebooking',
-      'mark-hold-web-rebooking',
-      'mark-hold-technical-recall',
-      'mark-hold-generic',
-      'mark-special-appointment',
-      'combine-slots',
-      'divide-slots'
-    ]
-    var bypass = false
-
-    var swap = function (doc, id) {
-      var current = document.getElementById(id)
-      var updated = doc.getElementById(id)
-      if (current && updated) {
-        current.innerHTML = updated.innerHTML
-      }
-    }
-
-    form.addEventListener('submit', function (event) {
-      var submitter = event.submitter
-      var action = submitter && submitter.getAttribute('formaction')
-      if (bypass || enhancedActions.indexOf(action) === -1) {
-        return
-      }
-      event.preventDefault()
-
-      fetch(submitter.formAction, {
-        method: 'POST',
-        body: new URLSearchParams(new FormData(form)),
-        credentials: 'same-origin'
-      })
-        .then(function (response) {
-          if (!response.ok) {
-            throw new Error('Request failed: ' + response.status)
-          }
-          return response.text()
-        })
-        .then(function (html) {
-          var doc = new DOMParser().parseFromString(html, 'text/html')
-          swap(doc, 'slots-container')
-          swap(doc, 'available-slots')
-          swap(doc, 'slot-errors')
-
-          var errorSummary = document.querySelector('#slot-errors .nhsuk-error-summary')
-          if (errorSummary) {
-            errorSummary.setAttribute('tabindex', '-1')
-            errorSummary.focus()
-          }
-        })
-        .catch(function () {
-          bypass = true
-          form.requestSubmit(submitter)
-        })
-    })
-  })()
-</script>
-<script type="text/javascript" src="/assets/javascript/stepper-input.js"></script>
 {% endblock %}
