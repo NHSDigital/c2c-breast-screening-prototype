@@ -24,6 +24,8 @@
 
 .slot-container {
   display: flex;
+  gap: 1rem;
+  width: 100%;
 }
 
 .slot-time {
@@ -31,10 +33,10 @@
 }
 .slot-end {
   @include nhsuk-font-size(16);
-  margin-right: 1rem;
 }
 
 .slot-metadata {
+  flex: 1;
 }
 
 // For slots whose time and tags are direct children, rather than inside a checkbox label
@@ -43,6 +45,18 @@
   align-items: first baseline;
   padding-top: nhsuk-px-to-rem(8px);
   padding-bottom: nhsuk-px-to-rem(8px);
+}
+
+// "appointment" slots will not have a checkbox, but must maintain the line-up
+.slot.slot--appointment {
+  padding-left: nhsuk-px-to-rem(44px);
+  padding-right: nhsuk-px-to-rem(8px);
+  background-color: rgba(224, 228, 230, 0.5);
+  border: 1px solid $nhsuk-border-colour;
+}
+
+.slot-appointment-cta {
+  margin-left: auto;
 }
 
 .slot.is-hold {}
@@ -77,3 +91,9 @@
 
 .panel-item { display: block; cursor: pointer; }
 .panel-item.disabled { opacity: 0.38; cursor: default; pointer-events: none; }
+
+.slot-booking-participant-info {
+  display: grid;
+  grid-template-columns: minmax(min-content, 320px) minmax(120px, 1fr);
+  grid-gap: 1rem;
+}
