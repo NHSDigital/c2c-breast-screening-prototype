@@ -1,0 +1,50 @@
+{% extends 'layout.html' %}
+
+{% set pageName = "" %}
+
+{% block beforeContent %}
+<style>
+  /* local css here */
+
+</style>
+{% endblock %}
+
+{% block content %}
+
+  <h1 class="nhsuk-heading-l">Slot construction (chunks)</h1>
+
+  <div class="nhsuk-grid-row">
+    <div class="nhsuk-grid-column-two-thirds">
+      <!-- chunk elements get inserted here -->
+      <div class="app-session-slots-chunk">
+        <h2>Example chunk</h2>
+        
+      </div>
+
+      <!-- controls to add new chunks -->
+      <form action="">
+        Start time
+        <input type="text" name="start-time" id="start-time" value="">
+        Slot duration
+        <input type="text" name="slot-duration" id="slot-duration" value="">
+        How many slots
+        <input type="text" name="slot-count" id="slot-count" value="">
+        <button type="submit">Add chunk</button>
+      </form>
+
+    </div>
+    <div class="nhsuk-grid-column-one-third">
+      <!-- slot control elements here -->
+
+    </div>
+  </div>
+
+
+
+{% endblock %}
+
+{% block pageScripts %}
+  <script type="text/javascript">
+    // page scripts here
+  </script>
+{% endblock %}
