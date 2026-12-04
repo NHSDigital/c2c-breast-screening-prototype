@@ -126,7 +126,14 @@
     </div>
   </div>
 
-
+<hr>
+<div>
+  {{ button({
+    text: "Reset all prototype session data",
+    classes: "nhsuk-button--warning",
+    href: "/prototype-admin/reset?returnPage=" + (currentPage | urlencode)
+  }) }}
+</div>
 
 {% endblock %}
 
