@@ -321,6 +321,48 @@
 
 {% block pageScripts %}
   <script type="text/javascript">
+    (function () {
+      var container = document.getElementById('slots-container')
+      if (!container) return
+
+      var lastClicked = null
+      var selector = 'input[type="checkbox"][name="computedSlots[]"]'
+
+      container.addEventListener('click', function (event) {
+        var checkbox = event.target
+        if (event.shiftKey && !checkbox.matches(selector)) {
+          if (checkbox.closest('a, button, input, select, textarea')) return
+          var label = checkbox.closest('label')
+          if (!label || !label.control || !label.control.matches(selector) || label.control.disabled) return
+
+          event.preventDefault()
+          label.control.focus()
+          label.control.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }))
+          return
+        }
+        if (!checkbox.matches(selector) || checkbox.disabled) return
+
+        var checkboxes = Array.from(container.querySelectorAll(selector))
+        var lastIndex = checkboxes.indexOf(lastClicked)
+        var currentIndex = checkboxes.indexOf(checkbox)
+
+        if (event.shiftKey && lastIndex !== -1) {
+          var start = Math.min(lastIndex, currentIndex)
+          var end = Math.max(lastIndex, currentIndex)
+
+          for (var index = start; index <= end; index++) {
+            var item = checkboxes[index]
+            if (item === checkbox || item.disabled || item.checked === checkbox.checked) continue
+            item.checked = checkbox.checked
+            item.dispatchEvent(new Event('input', { bubbles: true }))
+            item.dispatchEvent(new Event('change', { bubbles: true }))
+          }
+        }
+
+        lastClicked = checkbox
+      })
+    })();
+
     // Insert slot calculator function
     (function () {
       var form = document.getElementById('insert-slots-form')
