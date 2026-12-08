@@ -73,39 +73,65 @@ function renderSchedule (storedChunks) {
     if (index > 0 && chunk.startMinutes > latestEnd) {
       chunk.gapBefore = {
         startTime: formatTime(latestEnd),
-        endTime: chunk.startTime
+        endTime: chunk.startTime,
+        duration: chunk.startMinutes - latestEnd
       }
     }
 
     latestEnd = Math.max(latestEnd, chunk.endMinutes)
   })
 
-  return { chunks }
+  const sessionTime = chunks.length > 0
+    ? { startTime: chunks[0].startTime, endTime: formatTime(latestEnd) }
+    : null
+  const totalSlots = chunks.reduce((total, chunk) => total + chunk.slots.length, 0)
+
+  return { chunks, sessionTime, totalSlots }
 }
 
 function validateChunk (body) {
   const startTime = typeof body['start-time'] === 'string' ? body['start-time'].trim() : ''
+  const endTime = typeof body['end-time'] === 'string' ? body['end-time'].trim() : ''
   const slotDuration = typeof body['slot-duration'] === 'string' ? body['slot-duration'].trim() : ''
-  const slotCount = typeof body['slot-count'] === 'string' ? body['slot-count'].trim() : ''
   const errors = []
+  const validTime = (time) => /^\d{4}$/.test(time) && Number(time.slice(0, 2)) <= 23 && Number(time.slice(2)) <= 59
+  const validStart = validTime(startTime)
+  const validEnd = validTime(endTime)
+  const validDuration = /^[1-9]\d*$/.test(slotDuration)
+  let slotCount = ''
 
-  if (!/^\d{4}$/.test(startTime) || Number(startTime.slice(0, 2)) > 23 || Number(startTime.slice(2)) > 59) {
+  if (!validStart) {
     errors.push('Enter a valid start time using 4 digits in 24-hour format, for example 0830.')
   }
 
-  if (!/^[1-9]\d*$/.test(slotDuration)) {
+  if (!validEnd) {
+    errors.push('Enter a valid end time using 4 digits in 24-hour format, for example 1300.')
+  }
+
+  if (!validDuration) {
     errors.push('Enter a duration as a whole number of minutes from 1.')
   }
 
-  if (!/^[1-9]\d*$/.test(slotCount)) {
-    errors.push('Enter the number of slots as a whole number from 1.')
+  if (validStart && validEnd) {
+    const startMinutes = Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(2))
+    const endMinutes = Number(endTime.slice(0, 2)) * 60 + Number(endTime.slice(2))
+
+    if (endMinutes <= startMinutes) {
+      errors.push('Enter an end time after the start time on the same day.')
+    } else if (validDuration) {
+      slotCount = Math.floor((endMinutes - startMinutes) / Number(slotDuration))
+      if (slotCount === 0) {
+        errors.push('The time between the start and end must fit at least one slot.')
+      }
+    }
   }
 
   return {
     values: {
       startTime,
+      endTime,
       slotDuration,
-      slotCount
+      slotCount: String(slotCount)
     },
     errors
   }
@@ -127,7 +153,7 @@ router.post(path, function (req, res) {
     })
 
     if (overlaps) {
-      errors.push('This chunk overlaps an existing chunk. Choose a different start time, duration or number of slots.')
+      errors.push('This chunk overlaps an existing chunk. Choose a different start time, end time or duration.')
     }
   }
 
@@ -135,7 +161,8 @@ router.post(path, function (req, res) {
     return res.render(view, { errors, values, ...renderSchedule(storedChunks) })
   }
 
-  storedChunks.push({ ...values, id: randomUUID() })
+  const { startTime, slotDuration, slotCount } = values
+  storedChunks.push({ startTime, slotDuration, slotCount, id: randomUUID() })
   req.session.data.chunksSketch = storedChunks
 
   res.render(view, {
