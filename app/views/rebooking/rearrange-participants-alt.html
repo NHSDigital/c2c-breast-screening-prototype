@@ -1,0 +1,234 @@
+{% extends 'layout.html' %}
+
+{% set pageName = "Adjust the order of participants" %}
+
+
+{% from "mission-1/current-iteration/includes/primary-navigation.html" import primaryNavigation %}
+{% from "rebooking/_slot-time.html" import slotTime %}
+{% block header %}
+{{ primaryNavigation("Batches", serviceName, bsoName) }}
+{% endblock %}
+
+{% block beforeContent %}
+
+{% endblock %}
+
+{% block content %}
+
+{% if swapError %}
+<div class="nhsuk-error-summary" data-module="nhsuk-error-summary">
+  <div role="alert">
+    <h2 class="nhsuk-error-summary__title">There is a problem</h2>
+    <div class="nhsuk-error-summary__body">
+      <ul class="nhsuk-list nhsuk-error-summary__list">
+        <li><a href="{{ '#slot-0' if rearrangedParticipants.length else '#participant-table' }}">{{ swapError }}</a></li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="nhsuk-u-reading-width">
+  <h1 class="nhsuk-heading-l">
+    <span class="nhsuk-caption-l">Worthing - test day September 2026</span>
+    Adjust the order of participants
+  </h1>
+</div>
+
+<form action="/rebooking/rearrange-participants-alt" method="post" id="rearrange-form">
+<input type="hidden" id="participant-order" name="participantOrder" value="">
+<div class="nhsuk-grid-row">
+  <div class="nhsuk-grid-column-four-fifths">
+    <table class="nhsuk-table app-participant-table nhsuk-table-responsive" id="participant-table">
+      <thead class="nhsuk-table__head">
+        <tr class="nhsuk-table__row">
+          <th scope="col" class="nhsuk-table__header app-column-time">
+            Time
+          </th>
+          <th scope="col" class="nhsuk-table__header">
+            Participant
+          </th>
+          <th scope="col" class="nhsuk-table__header">
+            Date of birth
+          </th>
+          <th scope="col" class="nhsuk-table__header" style="text-align: center; width: 60px;">
+            Move
+          </th>
+        </tr>
+      </thead>
+      <tbody class="nhsuk-table__body">
+        {% set bookingIndex = 0 %}
+        {% for participant in rearrangedParticipants %}
+            {% if bookingIndex === 5 %}
+              <tr class="nhsuk-table__row app-container-staff-break">
+                <td class="nhsuk-table__cell">
+                  09:20 <span class="nhsuk-u-secondary-text-colour nhsuk-u-font-size-16">to 10:20</span>
+                </td>
+                <td colspan="3" class="nhsuk-table__cell">
+                  <span class="nhsuk-tag nhsuk-tag--grey">Staff break</span>
+                </td>
+              </tr>
+            {% endif %}
+            <tr class="nhsuk-table__row" data-booking-index="{{ bookingIndex }}" data-participant-id="{{ participant.participantId }}">
+              <td class="nhsuk-table__cell">
+                {{ slotTime(bookingIndex) }}
+              </td>
+              <td class="nhsuk-table__cell">
+                <a href="#">{{ participant.display_name }}</a>
+                <div class="nhsuk-u-secondary-text-colour nhsuk-u-nowrap">NHS number: <span class="nhsuk-u-font-code">{{ participant.nhs_number }}</span></div>
+              </td>
+              <td class="nhsuk-table__cell">
+                {{ participant.date_of_birth }}
+                <div class="nhsuk-u-secondary-text-colour nhsuk-u-font-size-16">({{ participant.age }} years)</div>
+              </td>
+              <td class="nhsuk-table__cell" style="text-align: center;">
+                <div style="display: flex; gap: 8px; justify-content: center;">
+                  <svg class="nhsuk-icon app-move-icon app-move-up app-icon-rotate-90" data-direction="up" aria-label="Move {{ participant.display_name }} up" {% if bookingIndex === 0 %}data-disabled="true"{% endif %} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" focusable="true" role="button" tabindex="0" style="cursor: pointer;">
+                    <path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm-.3 5.8a1 1 0 1 0-1.5 1.4l2.9 2.8-2.9 2.8a1 1 0 0 0 1.5 1.4l3.5-3.5c.4-.4.4-1 0-1.4Z" />
+                  </svg>
+                  <svg class="nhsuk-icon app-move-icon app-move-down app-icon-rotate-neg-90" data-direction="down" aria-label="Move {{ participant.display_name }} down" {% if bookingIndex === rearrangedParticipants.length - 1 %}data-disabled="true"{% endif %} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" focusable="true" role="button" tabindex="0" style="cursor: pointer;">
+                    <path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm-.3 5.8a1 1 0 1 0-1.5 1.4l2.9 2.8-2.9 2.8a1 1 0 0 0 1.5 1.4l3.5-3.5c.4-.4.4-1 0-1.4Z" />
+                  </svg>
+                </div>
+              </td>
+            </tr>
+            {% set bookingIndex = bookingIndex + 1 %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="nhsuk-grid-column-one-fifth" style="position: sticky; top: 0;">
+      <div class="app-side-panel" id="side-panel">
+        <h3 class="nhsuk-heading-s">Change slots</h3>
+        <p>
+        <button class="nhsuk-button nhsuk-button--primary nhsuk-button--small nhsuk-u-margin-bottom-0" type="submit" form="rearrange-form">
+          Confirm participant order
+        </button>
+      </p>
+      </div>
+    </div>
+</div>
+</form>
+
+{% endblock %}
+
+{% block pageScripts %}
+<style>
+  .app-move-icon {
+    color: #005eb8;
+    transition: all 0.2s ease;
+    cursor: pointer;
+  }
+
+  .app-move-icon:hover:not([data-disabled="true"]) {
+    opacity: 0.7;
+  }
+
+  .app-move-icon:focus {
+    outline: 3px solid #005eb8;
+    outline-offset: 2px;
+  }
+
+  .app-move-icon[data-disabled="true"] {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  .app-icon-rotate-90 {
+    transform: rotate(-90deg);
+  }
+
+  .app-icon-rotate-neg-90 {
+    transform: rotate(90deg);
+  }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const moveIcons = document.querySelectorAll('.app-move-icon');
+  const form = document.getElementById('rearrange-form');
+  const participantOrderInput = document.getElementById('participant-order');
+  const tbody = document.querySelector('.nhsuk-table__body');
+
+  function updateIconStates() {
+    const rows = Array.from(tbody.querySelectorAll('tr[data-participant-id]'));
+    rows.forEach((row, index) => {
+      const moveUpIcon = row.querySelector('.app-move-up');
+      const moveDownIcon = row.querySelector('.app-move-down');
+      
+      if (moveUpIcon) {
+        if (index === 0) {
+          moveUpIcon.setAttribute('data-disabled', 'true');
+        } else {
+          moveUpIcon.removeAttribute('data-disabled');
+        }
+      }
+      if (moveDownIcon) {
+        if (index === rows.length - 1) {
+          moveDownIcon.setAttribute('data-disabled', 'true');
+        } else {
+          moveDownIcon.removeAttribute('data-disabled');
+        }
+      }
+    });
+  }
+
+  function swapRows(row1, row2) {
+    const temp = document.createElement('tr');
+    row1.parentNode.insertBefore(temp, row1);
+    row2.parentNode.insertBefore(row1, row2);
+    temp.parentNode.insertBefore(row2, temp);
+    temp.parentNode.removeChild(temp);
+  }
+
+  function updateParticipantOrder() {
+    const rows = Array.from(tbody.querySelectorAll('tr[data-participant-id]'));
+    const order = rows.map(row => row.dataset.participantId).join(',');
+    participantOrderInput.value = order;
+  }
+
+  moveIcons.forEach(icon => {
+    icon.addEventListener('click', handleMove);
+    icon.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handleMove.call(this, e);
+      }
+    });
+  });
+
+  function handleMove(e) {
+    if (this.getAttribute('data-disabled') === 'true') {
+      return;
+    }
+    
+    const direction = this.dataset.direction;
+    const row = this.closest('tr');
+    const previousRow = row.previousElementSibling;
+    const nextRow = row.nextElementSibling;
+    
+    if (direction === 'up' && previousRow && previousRow.dataset.participantId) {
+      swapRows(previousRow, row);
+      updateIconStates();
+      updateParticipantOrder();
+    } else if (direction === 'down' && nextRow && nextRow.dataset.participantId) {
+      swapRows(row, nextRow);
+      updateIconStates();
+      updateParticipantOrder();
+    }
+  }
+
+  updateIconStates();
+  updateParticipantOrder();
+
+  // Update order before form submission
+  form.addEventListener('submit', function() {
+    updateParticipantOrder();
+  });
+});
+</script>
+{% endblock %}
+
+{% block footer %}
+{{ footer() }}
+{% endblock %}

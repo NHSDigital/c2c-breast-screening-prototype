@@ -2,6 +2,7 @@ const express = require('express')
 const router = express.Router()
 
 const page = 'rebooking/rearrange-participants'
+const pageAlt = 'rebooking/rearrange-participants-alt'
 
 function participantSelection (data) {
   const participants = (data.participants && data.participants.default) || []
@@ -39,6 +40,13 @@ router.get('/rebooking/rearrange-participants', function (req, res) {
   })
 })
 
+router.get('/rebooking/rearrange-participants-alt', function (req, res) {
+  const selection = participantSelection(req.session.data)
+  res.render(pageAlt, {
+    rearrangedParticipants: selection.participants
+  })
+})
+
 router.post('/rebooking/rearrange-participants', function (req, res) {
   const selection = participantSelection(req.session.data)
   const participants = selection.participants
@@ -59,6 +67,23 @@ router.post('/rebooking/rearrange-participants', function (req, res) {
   participants[second] = firstParticipant
   req.session.data[selection.orderKey] = participants.map(participant => participant.participantId)
   res.redirect('/rebooking/rearrange-participants')
+})
+
+router.post('/rebooking/rearrange-participants-alt', function (req, res) {
+  const selection = participantSelection(req.session.data)
+  const participantIds = (req.body.participantOrder || '').split(',').filter(Boolean)
+  
+  if (participantIds.length === 0) {
+    return res.redirect('/rebooking/rearrange-participants-alt')
+  }
+  
+  const participantMap = new Map(selection.participants.map(p => [p.participantId, p]))
+  const ordered = participantIds
+    .map(id => participantMap.get(id))
+    .filter(Boolean)
+  
+  req.session.data[selection.orderKey] = ordered.map(participant => participant.participantId)
+  res.redirect('/rebooking/book-participants-rearranged')
 })
 
 module.exports = router
