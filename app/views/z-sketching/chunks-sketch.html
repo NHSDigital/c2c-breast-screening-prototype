@@ -45,57 +45,6 @@
     text-decoration: none;
     cursor: not-allowed;
   }
-  .app-toast {
-    position: fixed;
-    bottom: 24px;
-    left: 24px;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    max-width: calc(100vw - 48px);
-  }
-  .app-toast.is-visible {
-    padding: 12px 12px 12px 24px;
-    border-radius: 4px;
-    background-color: #212b32;
-    color: #ffffff;
-    box-shadow: 0 4px 12px rgba(33, 43, 50, 0.3);
-  }
-  .app-toast__message {
-    margin: 0;
-  }
-  .app-toast__actions {
-    display: flex;
-    gap: 8px;
-  }
-  .app-toast__actions[hidden],
-  .app-toast__button[hidden] {
-    display: none;
-  }
-  .app-toast__button {
-    padding: 4px 8px;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    color: #ffffff;
-    font: inherit;
-    font-weight: 600;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-  .app-toast__close {
-    font-size: 24px;
-    line-height: 1;
-    text-decoration: none;
-  }
-  .app-toast__button:focus-visible {
-    outline: none;
-    background-color: #ffeb3b;
-    color: #212b32;
-    box-shadow: 0 -2px #ffeb3b, 0 4px #212b32;
-    text-decoration: none;
-  }
 </style>
 {% endblock %}
 
@@ -181,7 +130,7 @@
 
             {% for chunk in chunks %}
             {% if chunk.gapBefore %}
-            <div class="app-session-empty-time slot-container">
+            <div class="app-session-empty-time slot-container" data-start="{{ chunk.gapBefore.startTime }}" data-end="{{ chunk.gapBefore.endTime }}">
               <div>
                 <div class="nhsuk-u-font-size-19">{{ chunk.gapBefore.startTime }} <span class="slot-end">to {{ chunk.gapBefore.endTime }}</span></div>
                 <div class="nhsuk-u-font-size-16 nhsuk-u-secondary-text-colour">{{ chunk.gapBefore.duration }} minutes</div>
@@ -196,7 +145,7 @@
               {% for slot in chunk.slots %}
               <div class="slot{% if slot.isNonBookable %} is-staff-break{% endif %}">
                 <div class="nhsuk-checkboxes__item">
-                  <input class="nhsuk-checkboxes__input" id="computed-slot-{{ chunk.id }}-{{ slot.index }}" name="computedSlots[]" type="checkbox" value="{{ chunk.id }}-{{ slot.index }}"{% if slot.isNonBookable or slot.isHold or slot.isSpecialAppointment %} data-has-category{% endif %}>
+                  <input class="nhsuk-checkboxes__input" id="computed-slot-{{ chunk.id }}-{{ slot.index }}" name="computedSlots[]" type="checkbox" value="{{ chunk.id }}-{{ slot.index }}" data-start="{{ slot.startTime }}" data-end="{{ slot.endTime }}"{% if slot.isNonBookable or slot.isHold or slot.isSpecialAppointment %} data-has-category{% endif %}>
                   <label class="nhsuk-label nhsuk-checkboxes__label" for="computed-slot-{{ chunk.id }}-{{ slot.index }}">
                     <span class="slot-container">
                       <!-- time elements -->
@@ -516,7 +465,7 @@
       function send (url, body, outcome, onSuccess) {
         var checkboxes = Array.from(container.querySelectorAll('input[type="checkbox"]'))
         var disabled = checkboxes.map(function (checkbox) { return checkbox.disabled })
-        var countBefore = container.querySelectorAll('input[name="computedSlots[]"]').length
+        var valuesBefore = Array.from(container.querySelectorAll('input[name="computedSlots[]"]')).map(function (checkbox) { return checkbox.value })
         checkboxes.forEach(function (checkbox) { checkbox.disabled = true })
         form.setAttribute('aria-busy', 'true')
         if (insertForm) insertForm.setAttribute('aria-busy', 'true')
@@ -549,7 +498,9 @@
             if (summaryContainer && updatedSummary) summaryContainer.innerHTML = updatedSummary.innerHTML
             showError(summary)
             outcome.ok = !summary
-            outcome.added = container.querySelectorAll('input[name="computedSlots[]"]').length - countBefore
+            outcome.newValues = Array.from(container.querySelectorAll('input[name="computedSlots[]"]'))
+              .map(function (checkbox) { return checkbox.value })
+              .filter(function (value) { return valuesBefore.indexOf(value) === -1 })
             if (outcome.ok && onSuccess) onSuccess()
           })
           .catch(function (error) {
@@ -584,10 +535,16 @@
         // The prototype kit may append unchecked inputs later in the submit event.
         setTimeout(clearUncheckedInputs, 0)
         var body = new URLSearchParams(new FormData(form))
+        var selected = body.getAll('computedSlots[]').filter(function (value) { return value !== '_unchecked' })
         send(submitter.formAction, body, {
           action: name,
           ok: false,
-          selected: body.getAll('computedSlots[]').filter(function (value) { return value !== '_unchecked' })
+          selected: selected,
+          // Times are recorded now because the selected slots may not exist after the update
+          selectedTimes: selected.map(function (value) {
+            var checkbox = container.querySelector('input[name="computedSlots[]"][value="' + value + '"]')
+            return checkbox ? { start: checkbox.getAttribute('data-start'), end: checkbox.getAttribute('data-end') } : null
+          }).filter(Boolean)
         })
       })
 
@@ -601,7 +558,7 @@
             // Hide the end time preview
             insertForm.dispatchEvent(new Event('input', { bubbles: true }))
             var startTime = insertForm.querySelector('#start-time')
-            if (startTime) startTime.focus()
+            if (startTime) startTime.focus({ preventScroll: true })
           })
         })
       }
@@ -660,105 +617,176 @@
       updateButtons()
     })();
 
-    // toast messages after inserting or deleting slots, with undo for deletes
+    // inline messages after inserting or deleting slots
     (function () {
       var form = document.getElementById('session-structure')
       var container = document.getElementById('slots-container')
+      var card = document.querySelector('.app-card-sticky')
+      var startTime = document.getElementById('start-time')
       if (!form || !container) return
 
       var base = '/z-sketching/chunks-sketch/'
-      var deleteButton = document.querySelector('button[form="session-structure"][formaction="' + base + 'delete-slots"]')
-      var startTime = document.getElementById('start-time')
-      var returnFocus = deleteButton
-      var hideAfter = 5000
-      var timer = null
-      var hovered = false
-      var deletedValues = []
+      // Only one message is shown at a time: { type, element, place, deletedValues? }
+      var current = null
 
-      var toast = document.createElement('div')
-      toast.className = 'app-toast'
-      var message = document.createElement('p')
-      message.className = 'app-toast__message'
-      message.setAttribute('role', 'status')
-      var toastActions = document.createElement('div')
-      toastActions.className = 'app-toast__actions'
-      toastActions.hidden = true
-      var undoButton = document.createElement('button')
-      undoButton.className = 'app-toast__button'
-      undoButton.type = 'submit'
-      undoButton.setAttribute('form', 'session-structure')
-      undoButton.setAttribute('formaction', base + 'undo-delete')
-      undoButton.textContent = 'Undo'
-      var closeButton = document.createElement('button')
-      closeButton.className = 'app-toast__button app-toast__close'
-      closeButton.type = 'button'
-      closeButton.setAttribute('aria-label', 'Close message')
-      closeButton.textContent = '×'
-      toastActions.append(undoButton, closeButton)
-      toast.append(message, toastActions)
-      document.body.append(toast)
+      var announcer = document.createElement('div')
+      announcer.className = 'nhsuk-u-visually-hidden'
+      announcer.setAttribute('role', 'status')
+      document.body.append(announcer)
 
-      function startTimer () {
-        clearTimeout(timer)
-        timer = setTimeout(hide, hideAfter)
-      }
-
-      function hide () {
-        clearTimeout(timer)
-        var hadFocus = toast.contains(document.activeElement)
-        toast.classList.remove('is-visible')
-        message.textContent = ''
-        toastActions.hidden = true
-        if (hadFocus && returnFocus) returnFocus.focus()
-      }
-
-      function show (text, canUndo, focusOnClose) {
-        hide()
-        returnFocus = focusOnClose
-        undoButton.hidden = !canUndo
+      function announce (text) {
+        announcer.textContent = ''
         // Set the text after a pause so repeated messages are still announced
-        setTimeout(function () {
-          message.textContent = text
-          toastActions.hidden = false
-          toast.classList.add('is-visible')
-          if (!hovered && !toast.contains(document.activeElement)) startTimer()
-        }, 50)
+        setTimeout(function () { announcer.textContent = text }, 50)
       }
 
-      // Pause the timer while the toast is being used
-      toast.addEventListener('mouseenter', function () { hovered = true; clearTimeout(timer) })
-      toast.addEventListener('mouseleave', function () {
-        hovered = false
-        if (toast.classList.contains('is-visible') && !toast.contains(document.activeElement)) startTimer()
-      })
-      toast.addEventListener('focusin', function () { clearTimeout(timer) })
-      toast.addEventListener('focusout', function (event) {
-        if (toast.contains(event.relatedTarget)) return
-        if (toast.classList.contains('is-visible') && !hovered) startTimer()
-      })
-      closeButton.addEventListener('click', hide)
+      function plural (count, word) {
+        return count + (count === 1 ? ' slot ' : ' slots ') + word
+      }
+
+      function checkboxes () {
+        return Array.from(container.querySelectorAll('input[name="computedSlots[]"]'))
+      }
+
+      function chunkElement (chunkId) {
+        var checkbox = checkboxes().find(function (input) {
+          return input.value.replace(/-\d+$/, '') === chunkId
+        })
+        return checkbox && checkbox.closest('.app-session-slots-chunk')
+      }
+
+      function remove () {
+        if (current && current.element.parentNode) current.element.remove()
+        current = null
+      }
+
+      function build (type, text, canUndo) {
+        var element = document.createElement('div')
+        element.className = 'app-inline-message app-inline-message--' + type
+        var message = document.createElement('div')
+        message.className = 'nhsuk-u-font-size-19 app-inline-message__text'
+        message.textContent = text
+        element.append(message)
+        if (canUndo) {
+          // Submits the slots form, so the request script handles it like the other buttons
+          var undo = document.createElement('button')
+          undo.type = 'submit'
+          undo.className = 'nhsuk-link nhsuk-link--reverse nhsuk-u-font-size-19'
+          undo.setAttribute('form', 'session-structure')
+          undo.setAttribute('formaction', base + 'undo-delete')
+          undo.textContent = 'Undo'
+          element.append(undo)
+        }
+        var dismiss = document.createElement('button')
+        dismiss.type = 'button'
+        dismiss.className = 'nhsuk-link nhsuk-link--reverse nhsuk-u-font-size-19'
+        dismiss.textContent = 'Dismiss'
+        dismiss.addEventListener('click', function () {
+          remove()
+          if (startTime) startTime.focus()
+        })
+        element.append(dismiss)
+        return element
+      }
+
+      function scrollIntoPlace (element) {
+        var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        // Keep the message clear of the sticky insert form
+        element.style.scrollMarginBottom = ((card ? card.offsetHeight : 0) + 16) + 'px'
+        element.scrollIntoView({ block: 'end', behavior: reduceMotion ? 'auto' : 'smooth' })
+      }
+
+      function show (message) {
+        remove()
+        if (!message.place()) return
+        current = message
+        announce(message.element.querySelector('.app-inline-message__text').textContent)
+        scrollIntoPlace(message.element)
+      }
+
+      // Message after the last of the given slots, for inserted or reinstated slots
+      function addedMessage (type, values) {
+        var inputs = checkboxes().filter(function (input) { return values.indexOf(input.value) !== -1 })
+        if (!inputs.length) return null
+        var contiguous = inputs.every(function (input, index) {
+          return index === 0 || input.getAttribute('data-start') === inputs[index - 1].getAttribute('data-end')
+        })
+        // Only give a time range when the slots run on without a break
+        var text = plural(inputs.length, type) + (contiguous
+          ? ', ' + inputs[0].getAttribute('data-start') + ' to ' + inputs[inputs.length - 1].getAttribute('data-end')
+          : '')
+        var chunkId = inputs[inputs.length - 1].value.replace(/-\d+$/, '')
+        var element = build(type, text, false)
+        return {
+          type: type,
+          element: element,
+          place: function () {
+            var chunk = chunkElement(chunkId)
+            if (chunk) chunk.after(element)
+            return Boolean(chunk)
+          }
+        }
+      }
+
+      function deletedMessage (outcome) {
+        // Place the message where the last deleted slot was
+        var last = outcome.selectedTimes.reduce(function (latest, times) {
+          return !latest || times.start > latest.start ? times : latest
+        }, null)
+        if (!last) return null
+        var element = build('deleted', plural(outcome.selected.length, 'deleted'), true)
+        return {
+          type: 'deleted',
+          element: element,
+          deletedValues: outcome.selected,
+          place: function () {
+            var gap = Array.from(container.querySelectorAll('.app-session-empty-time')).find(function (block) {
+              return block.getAttribute('data-start') <= last.start && last.start < block.getAttribute('data-end')
+            })
+            var hasSlotAfter = checkboxes().some(function (input) {
+              return input.getAttribute('data-start') >= last.end
+            })
+            if (gap) {
+              gap.after(element)
+            } else if (hasSlotAfter) {
+              container.prepend(element)
+            } else {
+              container.append(element)
+            }
+            return true
+          }
+        }
+      }
 
       form.addEventListener('chunks-sketch:updated', function (event) {
         var outcome = event.detail
         if (!outcome) return
+        var redrawn = current && !container.contains(current.element)
 
-        if (outcome.action === 'delete-slots' && outcome.ok) {
-          deletedValues = outcome.selected
-          var count = deletedValues.length
-          show(count + (count === 1 ? ' slot' : ' slots') + ' deleted', true, deleteButton)
-        } else if (outcome.action === 'undo-delete' && outcome.ok) {
-          var restored = Array.from(container.querySelectorAll('input[type="checkbox"][name="computedSlots[]"]'))
-            .find(function (checkbox) { return deletedValues.indexOf(checkbox.value) !== -1 })
-          deletedValues = []
-          show('Delete undone', false, restored || deleteButton)
-          if (restored) restored.focus()
-        } else if (outcome.action === 'insert' && outcome.ok) {
-          deletedValues = []
-          show(outcome.added + (outcome.added === 1 ? ' slot' : ' slots') + ' inserted', false, startTime)
-        } else {
-          // Any other change, or a failure, means the delete can no longer be undone here
-          deletedValues = []
-          hide()
+        if (outcome.action === 'insert' && outcome.ok && outcome.newValues.length) {
+          var inserted = addedMessage('inserted', outcome.newValues)
+          if (inserted) show(inserted)
+        } else if (outcome.action === 'delete-slots' && outcome.ok) {
+          var deleted = deletedMessage(outcome)
+          if (deleted) show(deleted)
+        } else if (outcome.action === 'undo-delete' && current && current.type === 'deleted') {
+          if (outcome.ok) {
+            var values = current.deletedValues
+            remove()
+            var restored = checkboxes().find(function (input) { return values.indexOf(input.value) !== -1 })
+            if (restored) restored.focus({ preventScroll: true })
+            var reinstated = addedMessage('reinstated', values)
+            if (reinstated) show(reinstated)
+          } else if (redrawn) {
+            // The server could not undo the delete, and its error summary has focus
+            remove()
+          }
+        } else if (current && current.type === 'deleted' && outcome.ok) {
+          // Any other change means the delete can no longer be undone
+          remove()
+        } else if (redrawn && !current.place()) {
+          // The schedule was redrawn, and the inserted or reinstated slots no longer exist
+          current = null
         }
       })
     })()
