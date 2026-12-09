@@ -10,8 +10,8 @@
     bottom: 0;
     z-index: 1;
     background-color: #f0f4f5;
-    margin: 24px -6px 0 -6px;
-    padding: 12px 6px;
+    margin: 24px -12px 0 -12px;
+    padding: 12px;
   }
   .app-card-sticky::before {
     content: "";
@@ -39,6 +39,11 @@
   }
   #insert-slots-form .nhsuk-button {
     margin-bottom: 4px;
+  }
+  .app-side-panel .nhsuk-link[aria-disabled="true"] {
+    color: #4c6272;
+    text-decoration: none;
+    cursor: not-allowed;
   }
 </style>
 {% endblock %}
@@ -140,7 +145,7 @@
               {% for slot in chunk.slots %}
               <div class="slot{% if slot.isNonBookable %} is-staff-break{% endif %}">
                 <div class="nhsuk-checkboxes__item">
-                  <input class="nhsuk-checkboxes__input" id="computed-slot-{{ chunk.id }}-{{ slot.index }}" name="computedSlots[]" type="checkbox" value="{{ chunk.id }}-{{ slot.index }}">
+                  <input class="nhsuk-checkboxes__input" id="computed-slot-{{ chunk.id }}-{{ slot.index }}" name="computedSlots[]" type="checkbox" value="{{ chunk.id }}-{{ slot.index }}"{% if slot.isNonBookable or slot.isHold or slot.isSpecialAppointment %} data-has-category{% endif %}>
                   <label class="nhsuk-label nhsuk-checkboxes__label" for="computed-slot-{{ chunk.id }}-{{ slot.index }}">
                     <span class="slot-container">
                       <!-- time elements -->
@@ -193,8 +198,8 @@
           <h2 class="nhsuk-heading-s nhsuk-u-margin-bottom-2">
             Insert slots:
             <span id="insert-slots-end-time" aria-live="polite" hidden class="nhsuk-u-font-weight-normal">
-              <span id="insert-slots-remainder" hidden>Slot duration indivisible. Rounding down to </span>
-              <span id="insert-slots-count">SLOT COUNT</span> <span id="insert-slots-count-label">slots</span>, last slot ending at <span id="insert-slots-end-time-value">TIME</span>
+              <span id="insert-slots-remainder" hidden><b>Indivisible.</b> Rounded down to </span>
+              <span id="insert-slots-count">SLOT COUNT</span> <span id="insert-slots-count-label">slots</span>, last slot ends at <span id="insert-slots-end-time-value">TIME</span>
             </span>
           </h2>
           <form action="/z-sketching/chunks-sketch" method="post" id="insert-slots-form">
@@ -311,7 +316,7 @@
 <hr>
 <div>
   {{ button({
-    text: "Reset all prototype session data",
+    text: "Reset session data (this won't be in ther real thing obvs)",
     classes: "nhsuk-button--warning",
     href: "/prototype-admin/reset?returnPage=" + (currentPage | urlencode)
   }) }}
@@ -321,6 +326,8 @@
 
 {% block pageScripts %}
   <script type="text/javascript">
+
+    // shift select for checkboxes
     (function () {
       var container = document.getElementById('slots-container')
       if (!container) return
@@ -415,6 +422,163 @@
 
       form.addEventListener('input', update)
       update()
+    })();
+
+    (function () {
+      var form = document.getElementById('session-structure')
+      var container = document.getElementById('slots-container')
+      var main = document.getElementById('maincontent')
+      if (!form || !container || !main) return
+
+      var actions = [
+        '/z-sketching/chunks-sketch/mark-special-appointment',
+        '/z-sketching/chunks-sketch/mark-hold-rebooking',
+        '/z-sketching/chunks-sketch/mark-hold-web-rebooking',
+        '/z-sketching/chunks-sketch/mark-hold-technical-recall',
+        '/z-sketching/chunks-sketch/mark-hold-generic',
+        '/z-sketching/chunks-sketch/clear-slot-type'
+      ]
+      var pending = false
+
+      function clearUncheckedInputs () {
+        form.querySelectorAll('input[type="hidden"][name="computedSlots[]"]').forEach(function (input) {
+          if (input.value === '_unchecked') input.remove()
+        })
+      }
+
+      function showError (summary) {
+        var existing = main.querySelector('.nhsuk-error-summary')
+        if (existing) existing.remove()
+        if (summary) {
+          main.prepend(summary)
+          summary.setAttribute('tabindex', '-1')
+          summary.focus()
+        }
+      }
+
+      function showRequestError () {
+        var summary = document.createElement('div')
+        summary.className = 'nhsuk-error-summary'
+        summary.setAttribute('role', 'alert')
+        var heading = document.createElement('h2')
+        heading.className = 'nhsuk-error-summary__title'
+        heading.textContent = 'There is a problem'
+        var body = document.createElement('div')
+        body.className = 'nhsuk-error-summary__body'
+        body.textContent = 'The category update could not be confirmed. Reload the page to check before trying again.'
+        summary.append(heading, body)
+        showError(summary)
+      }
+
+      form.addEventListener('submit', function (event) {
+        var submitter = event.submitter
+        var action = submitter && submitter.getAttribute('formaction')
+
+        if (pending) {
+          event.preventDefault()
+          clearUncheckedInputs()
+          setTimeout(clearUncheckedInputs, 0)
+          return
+        }
+        if (actions.indexOf(action) === -1) return
+
+        event.preventDefault()
+        clearUncheckedInputs()
+        // The prototype kit may append unchecked inputs later in the submit event.
+        setTimeout(clearUncheckedInputs, 0)
+        var body = new URLSearchParams(new FormData(form))
+        var checkboxes = Array.from(container.querySelectorAll('input[type="checkbox"]'))
+        var disabled = checkboxes.map(function (checkbox) { return checkbox.disabled })
+        checkboxes.forEach(function (checkbox) { checkbox.disabled = true })
+        form.setAttribute('aria-busy', 'true')
+        pending = true
+        form.dispatchEvent(new CustomEvent('chunks-sketch:busy'))
+
+        fetch(submitter.formAction, {
+          method: 'POST',
+          body: body,
+          credentials: 'same-origin'
+        })
+          .then(function (response) {
+            if (!response.ok) throw new Error('Category request failed: ' + response.status)
+            return response.text().then(function (html) {
+              return { html: html, redirected: response.redirected }
+            })
+          })
+          .then(function (result) {
+            var doc = new DOMParser().parseFromString(result.html, 'text/html')
+            var updatedMain = doc.getElementById('maincontent')
+            var updatedContainer = doc.getElementById('slots-container')
+            var summary = updatedMain && updatedMain.querySelector('.nhsuk-error-summary')
+            if (!updatedMain || !updatedContainer || (!result.redirected && !summary)) {
+              throw new Error('Unexpected category response')
+            }
+
+            container.innerHTML = updatedContainer.innerHTML
+            showError(summary)
+          })
+          .catch(function (error) {
+            console.error(error)
+            showRequestError()
+          })
+          .finally(function () {
+            checkboxes.forEach(function (checkbox, index) { checkbox.disabled = disabled[index] })
+            form.removeAttribute('aria-busy')
+            pending = false
+            form.dispatchEvent(new CustomEvent('chunks-sketch:updated'))
+          })
+      })
+    })();
+
+    // enable category buttons based on selection
+    (function () {
+      var form = document.getElementById('session-structure')
+      var container = document.getElementById('slots-container')
+      if (!form || !container) return
+
+      var base = '/z-sketching/chunks-sketch/'
+      var assignButtons = [
+        'mark-special-appointment',
+        'mark-hold-rebooking',
+        'mark-hold-web-rebooking',
+        'mark-hold-technical-recall',
+        'mark-hold-generic'
+      ].map(function (action) {
+        return document.querySelector('button[form="session-structure"][formaction="' + base + action + '"]')
+      }).filter(Boolean)
+      var removeButton = document.querySelector('button[form="session-structure"][formaction="' + base + 'clear-slot-type"]')
+
+      var allButtons = removeButton ? assignButtons.concat(removeButton) : assignButtons
+
+      function setDisabled (button, disabled) {
+        button.setAttribute('aria-disabled', disabled ? 'true' : 'false')
+      }
+
+      function setButtons (assignEnabled, removeEnabled) {
+        assignButtons.forEach(function (button) { setDisabled(button, !assignEnabled) })
+        if (removeButton) setDisabled(removeButton, !removeEnabled)
+      }
+
+      // aria-disabled buttons stay focusable and clickable, so cancel their submission
+      allButtons.forEach(function (button) {
+        button.addEventListener('click', function (event) {
+          if (button.getAttribute('aria-disabled') === 'true') event.preventDefault()
+        })
+      })
+
+      function updateButtons () {
+        var selected = container.querySelectorAll('input[type="checkbox"][name="computedSlots[]"]:checked')
+        var hasCategory = Array.from(selected).some(function (checkbox) {
+          return checkbox.hasAttribute('data-has-category')
+        })
+        setButtons(selected.length > 0, hasCategory)
+      }
+
+      container.addEventListener('change', updateButtons)
+      form.addEventListener('chunks-sketch:busy', function () { setButtons(false, false) })
+      form.addEventListener('chunks-sketch:updated', updateButtons)
+      window.addEventListener('pageshow', updateButtons)
+      updateButtons()
     })()
   </script>
 {% endblock %}

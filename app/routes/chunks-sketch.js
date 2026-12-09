@@ -153,7 +153,7 @@ router.post(path, function (req, res) {
     })
 
     if (overlaps) {
-      errors.push('This chunk overlaps an existing chunk. Choose a different start time, end time or duration.')
+      errors.push('You’re trying to insert slots where slots already exist. Check your start time, end time and duration.')
     }
   }
 
