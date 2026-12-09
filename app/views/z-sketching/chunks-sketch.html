@@ -45,6 +45,57 @@
     text-decoration: none;
     cursor: not-allowed;
   }
+  .app-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 24px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    max-width: calc(100vw - 48px);
+  }
+  .app-toast.is-visible {
+    padding: 12px 12px 12px 24px;
+    border-radius: 4px;
+    background-color: #212b32;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(33, 43, 50, 0.3);
+  }
+  .app-toast__message {
+    margin: 0;
+  }
+  .app-toast__actions {
+    display: flex;
+    gap: 8px;
+  }
+  .app-toast__actions[hidden],
+  .app-toast__button[hidden] {
+    display: none;
+  }
+  .app-toast__button {
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: #ffffff;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .app-toast__close {
+    font-size: 24px;
+    line-height: 1;
+    text-decoration: none;
+  }
+  .app-toast__button:focus-visible {
+    outline: none;
+    background-color: #ffeb3b;
+    color: #212b32;
+    box-shadow: 0 -2px #ffeb3b, 0 4px #212b32;
+    text-decoration: none;
+  }
 </style>
 {% endblock %}
 
@@ -106,7 +157,7 @@
     <div class="nhsuk-grid-row">
       <div class="nhsuk-grid-column-full">
         <h1 class="nhsuk-heading-l">Clinic session structure</h1>
-        <div class="app-simple-flex">
+        <div class="app-simple-flex" id="session-summary">
           <h2 class="nhsuk-heading-m">
             <span class="nhsuk-caption-m">Running time</span>
             {% if sessionTime %}
@@ -403,20 +454,29 @@
       update()
     })();
 
+    // category, delete and undo requests without a page reload
     (function () {
       var form = document.getElementById('session-structure')
       var container = document.getElementById('slots-container')
+      var summaryContainer = document.getElementById('session-summary')
       var main = document.getElementById('maincontent')
       if (!form || !container || !main) return
 
+      var base = '/z-sketching/chunks-sketch/'
       var actions = [
-        '/z-sketching/chunks-sketch/mark-special-appointment',
-        '/z-sketching/chunks-sketch/mark-hold-rebooking',
-        '/z-sketching/chunks-sketch/mark-hold-web-rebooking',
-        '/z-sketching/chunks-sketch/mark-hold-technical-recall',
-        '/z-sketching/chunks-sketch/mark-hold-generic',
-        '/z-sketching/chunks-sketch/clear-slot-type'
+        'mark-special-appointment',
+        'mark-hold-rebooking',
+        'mark-hold-web-rebooking',
+        'mark-hold-technical-recall',
+        'mark-hold-generic',
+        'clear-slot-type',
+        'delete-slots',
+        'undo-delete'
       ]
+      var requestErrors = {
+        'delete-slots': 'The slots could not be confirmed as deleted. Reload the page to check before trying again.',
+        'undo-delete': 'The undo could not be confirmed. Reload the page to check before trying again.'
+      }
       var pending = false
 
       function clearUncheckedInputs () {
@@ -435,7 +495,7 @@
         }
       }
 
-      function showRequestError () {
+      function showRequestError (name) {
         var summary = document.createElement('div')
         summary.className = 'nhsuk-error-summary'
         summary.setAttribute('role', 'alert')
@@ -444,7 +504,7 @@
         heading.textContent = 'There is a problem'
         var body = document.createElement('div')
         body.className = 'nhsuk-error-summary__body'
-        body.textContent = 'The category update could not be confirmed. Reload the page to check before trying again.'
+        body.textContent = requestErrors[name] || 'The category update could not be confirmed. Reload the page to check before trying again.'
         summary.append(heading, body)
         showError(summary)
       }
@@ -459,13 +519,19 @@
           setTimeout(clearUncheckedInputs, 0)
           return
         }
-        if (actions.indexOf(action) === -1) return
+        var name = action && action.indexOf(base) === 0 ? action.slice(base.length) : null
+        if (actions.indexOf(name) === -1) return
 
         event.preventDefault()
         clearUncheckedInputs()
         // The prototype kit may append unchecked inputs later in the submit event.
         setTimeout(clearUncheckedInputs, 0)
         var body = new URLSearchParams(new FormData(form))
+        var outcome = {
+          action: name,
+          ok: false,
+          selected: body.getAll('computedSlots[]').filter(function (value) { return value !== '_unchecked' })
+        }
         var checkboxes = Array.from(container.querySelectorAll('input[type="checkbox"]'))
         var disabled = checkboxes.map(function (checkbox) { return checkbox.disabled })
         checkboxes.forEach(function (checkbox) { checkbox.disabled = true })
@@ -479,7 +545,7 @@
           credentials: 'same-origin'
         })
           .then(function (response) {
-            if (!response.ok) throw new Error('Category request failed: ' + response.status)
+            if (!response.ok) throw new Error('Request failed: ' + response.status)
             return response.text().then(function (html) {
               return { html: html, redirected: response.redirected }
             })
@@ -488,28 +554,31 @@
             var doc = new DOMParser().parseFromString(result.html, 'text/html')
             var updatedMain = doc.getElementById('maincontent')
             var updatedContainer = doc.getElementById('slots-container')
+            var updatedSummary = doc.getElementById('session-summary')
             var summary = updatedMain && updatedMain.querySelector('.nhsuk-error-summary')
             if (!updatedMain || !updatedContainer || (!result.redirected && !summary)) {
-              throw new Error('Unexpected category response')
+              throw new Error('Unexpected response')
             }
 
             container.innerHTML = updatedContainer.innerHTML
+            if (summaryContainer && updatedSummary) summaryContainer.innerHTML = updatedSummary.innerHTML
             showError(summary)
+            outcome.ok = !summary
           })
           .catch(function (error) {
             console.error(error)
-            showRequestError()
+            showRequestError(name)
           })
           .finally(function () {
             checkboxes.forEach(function (checkbox, index) { checkbox.disabled = disabled[index] })
             form.removeAttribute('aria-busy')
             pending = false
-            form.dispatchEvent(new CustomEvent('chunks-sketch:updated'))
+            form.dispatchEvent(new CustomEvent('chunks-sketch:updated', { detail: outcome }))
           })
       })
     })();
 
-    // enable category buttons based on selection
+    // enable category and delete buttons based on selection
     (function () {
       var form = document.getElementById('session-structure')
       var container = document.getElementById('slots-container')
@@ -526,8 +595,9 @@
         return document.querySelector('button[form="session-structure"][formaction="' + base + action + '"]')
       }).filter(Boolean)
       var removeButton = document.querySelector('button[form="session-structure"][formaction="' + base + 'clear-slot-type"]')
+      var deleteButton = document.querySelector('button[form="session-structure"][formaction="' + base + 'delete-slots"]')
 
-      var allButtons = removeButton ? assignButtons.concat(removeButton) : assignButtons
+      var allButtons = assignButtons.concat(removeButton || [], deleteButton || [])
 
       function setDisabled (button, disabled) {
         button.setAttribute('aria-disabled', disabled ? 'true' : 'false')
@@ -536,6 +606,7 @@
       function setButtons (assignEnabled, removeEnabled) {
         assignButtons.forEach(function (button) { setDisabled(button, !assignEnabled) })
         if (removeButton) setDisabled(removeButton, !removeEnabled)
+        if (deleteButton) setDisabled(deleteButton, !assignEnabled)
       }
 
       // aria-disabled buttons stay focusable and clickable, so cancel their submission
@@ -558,6 +629,103 @@
       form.addEventListener('chunks-sketch:updated', updateButtons)
       window.addEventListener('pageshow', updateButtons)
       updateButtons()
+    })();
+
+    // toast message after deleting slots, with undo
+    (function () {
+      var form = document.getElementById('session-structure')
+      var container = document.getElementById('slots-container')
+      if (!form || !container) return
+
+      var base = '/z-sketching/chunks-sketch/'
+      var deleteButton = document.querySelector('button[form="session-structure"][formaction="' + base + 'delete-slots"]')
+      var hideAfter = 5000
+      var timer = null
+      var hovered = false
+      var deletedValues = []
+
+      var toast = document.createElement('div')
+      toast.className = 'app-toast'
+      var message = document.createElement('p')
+      message.className = 'app-toast__message'
+      message.setAttribute('role', 'status')
+      var toastActions = document.createElement('div')
+      toastActions.className = 'app-toast__actions'
+      toastActions.hidden = true
+      var undoButton = document.createElement('button')
+      undoButton.className = 'app-toast__button'
+      undoButton.type = 'submit'
+      undoButton.setAttribute('form', 'session-structure')
+      undoButton.setAttribute('formaction', base + 'undo-delete')
+      undoButton.textContent = 'Undo'
+      var closeButton = document.createElement('button')
+      closeButton.className = 'app-toast__button app-toast__close'
+      closeButton.type = 'button'
+      closeButton.setAttribute('aria-label', 'Close message')
+      closeButton.textContent = '×'
+      toastActions.append(undoButton, closeButton)
+      toast.append(message, toastActions)
+      document.body.append(toast)
+
+      function startTimer () {
+        clearTimeout(timer)
+        timer = setTimeout(hide, hideAfter)
+      }
+
+      function hide () {
+        clearTimeout(timer)
+        var hadFocus = toast.contains(document.activeElement)
+        toast.classList.remove('is-visible')
+        message.textContent = ''
+        toastActions.hidden = true
+        if (hadFocus && deleteButton) deleteButton.focus()
+      }
+
+      function show (text, canUndo) {
+        hide()
+        undoButton.hidden = !canUndo
+        // Set the text after a pause so repeated messages are still announced
+        setTimeout(function () {
+          message.textContent = text
+          toastActions.hidden = false
+          toast.classList.add('is-visible')
+          if (!hovered && !toast.contains(document.activeElement)) startTimer()
+        }, 50)
+      }
+
+      // Pause the timer while the toast is being used
+      toast.addEventListener('mouseenter', function () { hovered = true; clearTimeout(timer) })
+      toast.addEventListener('mouseleave', function () {
+        hovered = false
+        if (toast.classList.contains('is-visible') && !toast.contains(document.activeElement)) startTimer()
+      })
+      toast.addEventListener('focusin', function () { clearTimeout(timer) })
+      toast.addEventListener('focusout', function (event) {
+        if (toast.contains(event.relatedTarget)) return
+        if (toast.classList.contains('is-visible') && !hovered) startTimer()
+      })
+      closeButton.addEventListener('click', hide)
+
+      form.addEventListener('chunks-sketch:updated', function (event) {
+        var outcome = event.detail
+        if (!outcome) return
+
+        if (outcome.action === 'delete-slots' && outcome.ok) {
+          deletedValues = outcome.selected
+          var count = deletedValues.length
+          show(count + (count === 1 ? ' slot' : ' slots') + ' deleted', true)
+        } else if (outcome.action === 'undo-delete' && outcome.ok) {
+          var restored = Array.from(container.querySelectorAll('input[type="checkbox"][name="computedSlots[]"]'))
+            .find(function (checkbox) { return deletedValues.indexOf(checkbox.value) !== -1 })
+          deletedValues = []
+          show('Delete undone', false)
+          if (restored) restored.focus()
+        } else {
+          // Any other change, or a failure, means the delete can no longer be undone here
+          deletedValues = []
+          hide()
+        }
+      })
     })()
   </script>
 {% endblock %}

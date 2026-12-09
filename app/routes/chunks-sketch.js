@@ -247,7 +247,29 @@ router.post(`${path}/delete-slots`, function (req, res) {
     }
   })
 
+  const before = JSON.parse(JSON.stringify(chunks))
   req.session.data.chunksSketch = remainingChunks
+  // Undo only applies while the schedule is unchanged since this delete
+  req.session.data.chunksSketchUndo = {
+    before,
+    after: JSON.parse(JSON.stringify(remainingChunks))
+  }
+  res.redirect(path)
+})
+
+router.post(`${path}/undo-delete`, function (req, res) {
+  const chunks = getChunks(req.session.data)
+  const undo = req.session.data.chunksSketchUndo
+
+  if (!undo || JSON.stringify(chunks) !== JSON.stringify(undo.after)) {
+    return res.render(view, {
+      errors: ['This delete can no longer be undone.'],
+      ...renderSchedule(chunks)
+    })
+  }
+
+  req.session.data.chunksSketch = undo.before
+  delete req.session.data.chunksSketchUndo
   res.redirect(path)
 })
 
