@@ -165,11 +165,7 @@ router.post(path, function (req, res) {
   storedChunks.push({ startTime, slotDuration, slotCount, id: randomUUID() })
   req.session.data.chunksSketch = storedChunks
 
-  res.render(view, {
-    success: 'Chunk added successfully.',
-    values,
-    ...renderSchedule(storedChunks)
-  })
+  res.redirect(path)
 })
 
 function parseSelections (chunks, body, emptyError) {

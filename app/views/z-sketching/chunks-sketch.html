@@ -454,7 +454,7 @@
       update()
     })();
 
-    // category, delete and undo requests without a page reload
+    // insert, category, delete and undo requests without a page reload
     (function () {
       var form = document.getElementById('session-structure')
       var container = document.getElementById('slots-container')
@@ -475,8 +475,11 @@
       ]
       var requestErrors = {
         'delete-slots': 'The slots could not be confirmed as deleted. Reload the page to check before trying again.',
-        'undo-delete': 'The undo could not be confirmed. Reload the page to check before trying again.'
+        'undo-delete': 'The undo could not be confirmed. Reload the page to check before trying again.',
+        'insert': 'The slots could not be confirmed as inserted. Reload the page to check before trying again.'
       }
+      var insertForm = document.getElementById('insert-slots-form')
+      var insertButton = insertForm && insertForm.querySelector('button[type="submit"]')
       var pending = false
 
       function clearUncheckedInputs () {
@@ -509,37 +512,19 @@
         showError(summary)
       }
 
-      form.addEventListener('submit', function (event) {
-        var submitter = event.submitter
-        var action = submitter && submitter.getAttribute('formaction')
-
-        if (pending) {
-          event.preventDefault()
-          clearUncheckedInputs()
-          setTimeout(clearUncheckedInputs, 0)
-          return
-        }
-        var name = action && action.indexOf(base) === 0 ? action.slice(base.length) : null
-        if (actions.indexOf(name) === -1) return
-
-        event.preventDefault()
-        clearUncheckedInputs()
-        // The prototype kit may append unchecked inputs later in the submit event.
-        setTimeout(clearUncheckedInputs, 0)
-        var body = new URLSearchParams(new FormData(form))
-        var outcome = {
-          action: name,
-          ok: false,
-          selected: body.getAll('computedSlots[]').filter(function (value) { return value !== '_unchecked' })
-        }
+      // Sends a request, swaps in the updated schedule, and reports the outcome
+      function send (url, body, outcome, onSuccess) {
         var checkboxes = Array.from(container.querySelectorAll('input[type="checkbox"]'))
         var disabled = checkboxes.map(function (checkbox) { return checkbox.disabled })
+        var countBefore = container.querySelectorAll('input[name="computedSlots[]"]').length
         checkboxes.forEach(function (checkbox) { checkbox.disabled = true })
         form.setAttribute('aria-busy', 'true')
+        if (insertForm) insertForm.setAttribute('aria-busy', 'true')
+        if (insertButton) insertButton.setAttribute('aria-disabled', 'true')
         pending = true
         form.dispatchEvent(new CustomEvent('chunks-sketch:busy'))
 
-        fetch(submitter.formAction, {
+        fetch(url, {
           method: 'POST',
           body: body,
           credentials: 'same-origin'
@@ -564,18 +549,62 @@
             if (summaryContainer && updatedSummary) summaryContainer.innerHTML = updatedSummary.innerHTML
             showError(summary)
             outcome.ok = !summary
+            outcome.added = container.querySelectorAll('input[name="computedSlots[]"]').length - countBefore
+            if (outcome.ok && onSuccess) onSuccess()
           })
           .catch(function (error) {
             console.error(error)
-            showRequestError(name)
+            showRequestError(outcome.action)
           })
           .finally(function () {
             checkboxes.forEach(function (checkbox, index) { checkbox.disabled = disabled[index] })
             form.removeAttribute('aria-busy')
+            if (insertForm) insertForm.removeAttribute('aria-busy')
+            if (insertButton) insertButton.removeAttribute('aria-disabled')
             pending = false
             form.dispatchEvent(new CustomEvent('chunks-sketch:updated', { detail: outcome }))
           })
+      }
+
+      form.addEventListener('submit', function (event) {
+        var submitter = event.submitter
+        var action = submitter && submitter.getAttribute('formaction')
+
+        if (pending) {
+          event.preventDefault()
+          clearUncheckedInputs()
+          setTimeout(clearUncheckedInputs, 0)
+          return
+        }
+        var name = action && action.indexOf(base) === 0 ? action.slice(base.length) : null
+        if (actions.indexOf(name) === -1) return
+
+        event.preventDefault()
+        clearUncheckedInputs()
+        // The prototype kit may append unchecked inputs later in the submit event.
+        setTimeout(clearUncheckedInputs, 0)
+        var body = new URLSearchParams(new FormData(form))
+        send(submitter.formAction, body, {
+          action: name,
+          ok: false,
+          selected: body.getAll('computedSlots[]').filter(function (value) { return value !== '_unchecked' })
+        })
       })
+
+      if (insertForm) {
+        insertForm.addEventListener('submit', function (event) {
+          event.preventDefault()
+          if (pending) return
+
+          send(insertForm.action, new URLSearchParams(new FormData(insertForm)), { action: 'insert', ok: false }, function () {
+            Array.from(insertForm.querySelectorAll('input[type="text"]')).forEach(function (input) { input.value = '' })
+            // Hide the end time preview
+            insertForm.dispatchEvent(new Event('input', { bubbles: true }))
+            var startTime = insertForm.querySelector('#start-time')
+            if (startTime) startTime.focus()
+          })
+        })
+      }
     })();
 
     // enable category and delete buttons based on selection
@@ -631,7 +660,7 @@
       updateButtons()
     })();
 
-    // toast message after deleting slots, with undo
+    // toast messages after inserting or deleting slots, with undo for deletes
     (function () {
       var form = document.getElementById('session-structure')
       var container = document.getElementById('slots-container')
@@ -639,6 +668,8 @@
 
       var base = '/z-sketching/chunks-sketch/'
       var deleteButton = document.querySelector('button[form="session-structure"][formaction="' + base + 'delete-slots"]')
+      var startTime = document.getElementById('start-time')
+      var returnFocus = deleteButton
       var hideAfter = 5000
       var timer = null
       var hovered = false
@@ -678,11 +709,12 @@
         toast.classList.remove('is-visible')
         message.textContent = ''
         toastActions.hidden = true
-        if (hadFocus && deleteButton) deleteButton.focus()
+        if (hadFocus && returnFocus) returnFocus.focus()
       }
 
-      function show (text, canUndo) {
+      function show (text, canUndo, focusOnClose) {
         hide()
+        returnFocus = focusOnClose
         undoButton.hidden = !canUndo
         // Set the text after a pause so repeated messages are still announced
         setTimeout(function () {
@@ -713,13 +745,16 @@
         if (outcome.action === 'delete-slots' && outcome.ok) {
           deletedValues = outcome.selected
           var count = deletedValues.length
-          show(count + (count === 1 ? ' slot' : ' slots') + ' deleted', true)
+          show(count + (count === 1 ? ' slot' : ' slots') + ' deleted', true, deleteButton)
         } else if (outcome.action === 'undo-delete' && outcome.ok) {
           var restored = Array.from(container.querySelectorAll('input[type="checkbox"][name="computedSlots[]"]'))
             .find(function (checkbox) { return deletedValues.indexOf(checkbox.value) !== -1 })
           deletedValues = []
-          show('Delete undone', false)
+          show('Delete undone', false, restored || deleteButton)
           if (restored) restored.focus()
+        } else if (outcome.action === 'insert' && outcome.ok) {
+          deletedValues = []
+          show(outcome.added + (outcome.added === 1 ? ' slot' : ' slots') + ' inserted', false, startTime)
         } else {
           // Any other change, or a failure, means the delete can no longer be undone here
           deletedValues = []
