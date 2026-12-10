@@ -156,7 +156,8 @@
                       <!-- slot metadata elements -->
                       <span class="slot-metadata">
                         {% if slot.isNonBookable %}
-                          <span class="nhsuk-tag nhsuk-tag--grey">Non-bookable</span>{% if slot.reason %}<span class="nhsuk-tag nhsuk-tag--white app-tag--stacked">{{ slot.reason | capitalize }}</span>{% endif %}
+                          <span class="nhsuk-tag nhsuk-tag--grey">Non-bookable slot</span><br>
+                          <a href="#" class="nhsuk-u-font-size-16">Add a note</a>
                         {% elseif slot.isSpecialAppointment %}
                           <span class="nhsuk-tag nhsuk-tag--yellow">Special appointment</span><br>
                           <a href="#" class="nhsuk-u-font-size-16">Add a note</a>
@@ -250,7 +251,10 @@
                 <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-hold-technical-recall">Technical recall</button>
               </li>
               <li>
-                <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-hold-generic">Other</button>
+                <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-hold-generic">Other hold</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-non-bookable-generic">Other non-bookable</button>
               </li>
             </ul>
             <ul class="nhsuk-list">
@@ -271,9 +275,6 @@
               <li>
                 <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-downtime">Downtime</button>
               </li>
-              <li>
-                <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-non-bookable-generic">Other non-bookable</button>
-              </li>
             </ul> -->
           </div>
         </div>
@@ -287,6 +288,10 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <div class="nhsuk-grid-row">
+      <a href="javascript: return false;" class="nhsuk-button">Save session structure and continue</a>
     </div>
 
   </div>
@@ -418,6 +423,7 @@
         'mark-hold-web-rebooking',
         'mark-hold-technical-recall',
         'mark-hold-generic',
+        'mark-non-bookable-generic',
         'clear-slot-type',
         'delete-slots',
         'undo-delete'
@@ -576,7 +582,8 @@
         'mark-hold-rebooking',
         'mark-hold-web-rebooking',
         'mark-hold-technical-recall',
-        'mark-hold-generic'
+        'mark-hold-generic',
+        'mark-non-bookable-generic'
       ].map(function (action) {
         return document.querySelector('button[form="session-structure"][formaction="' + base + action + '"]')
       }).filter(Boolean)
