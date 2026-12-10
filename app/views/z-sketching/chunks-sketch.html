@@ -1,0 +1,801 @@
+{% extends 'layout.html' %}
+
+{% set pageName = "" %}
+
+{% block beforeContent %}
+<style>
+  /* local css here */
+  .app-card-sticky {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background-color: #f0f4f5;
+    margin: 24px -12px 0 -12px;
+    padding: 12px;
+  }
+  .app-card-sticky::before {
+    content: "";
+    position: absolute;
+    top: -8px;
+    left: 0;
+    right: 0;
+    height: 8px;
+    background: linear-gradient(to bottom, transparent, #d8dde0);
+  }
+  .slot {
+    border-color: #d8dde0;
+  }
+  .app-simple-flex {
+    display: flex;
+    gap: 2.5rem;
+  }
+  .app-insert-slots {
+    background-color: #f0f4f5;
+  }
+  #insert-slots-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 1.75rem;
+  }
+  #insert-slots-form .nhsuk-button {
+    margin-bottom: 4px;
+  }
+  .app-side-panel .nhsuk-link[aria-disabled="true"] {
+    color: #4c6272;
+    text-decoration: none;
+    cursor: not-allowed;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% if errors %}
+  <div class="nhsuk-error-summary" data-module="nhsuk-error-summary" role="alert">
+    <h2 class="nhsuk-error-summary__title">There is a problem</h2>
+    <div class="nhsuk-error-summary__body">
+      <ul class="nhsuk-list nhsuk-error-summary__list">
+        {% for error in errors %}
+          <li>{{ error }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endif %}
+
+{% if success %}
+  <!-- <p class="nhsuk-panel nhsuk-panel--confirmation">{{ success }}</p> -->
+{% endif %}
+
+<div class="nhsuk-grid-row">
+  <div class="nhsuk-grid-column-one-fifth">
+    <div class="app-workflow-side-nav-wrapper">
+      <nav class="app-workflow-side-nav">
+        <h2 class="nhsuk-heading-m app-workflow-side-nav__heading">
+          <span class="nhsuk-caption-m">
+            Workflow steps
+          </span>
+          Create session template
+        </h2>
+        <ol class="app-workflow-side-nav__list">
+          <li class="app-workflow-side-nav__item app-workflow-side-nav__item--completed">
+            <a class="app-workflow-side-nav__link app-workflow-side-nav__link--clickable" href="01-template-name">
+              <span class="app-workflow-side-nav__number">1</span>
+              <span class="app-workflow-side-nav__label">Template name</span>
+            </a>
+          </li>
+          <li class="app-workflow-side-nav__item app-workflow-side-nav__item--current">
+            <span class="app-workflow-side-nav__link" aria-current="page">
+              <span class="app-workflow-side-nav__number">2</span>
+              <span class="app-workflow-side-nav__label">Clinic session structure</span>
+            </span>
+          </li>
+          <li class="app-workflow-side-nav__item app-workflow-side-nav__item--disabled">
+            <span class="app-workflow-side-nav__link app-workflow-side-nav__link--disabled">
+              <span class="app-workflow-side-nav__number">3</span>
+              <span class="app-workflow-side-nav__label">Check and confirm</span>
+            </span>
+          </li>
+        </ol>
+      </nav>
+    </div>
+  </div>
+
+  <div class="nhsuk-grid-column-four-fifths">
+
+    <div class="nhsuk-grid-row">
+      <div class="nhsuk-grid-column-full">
+        <h1 class="nhsuk-heading-l">Clinic session structure</h1>
+        <div class="app-simple-flex" id="session-summary">
+          <h2 class="nhsuk-heading-m">
+            <span class="nhsuk-caption-m">Running time</span>
+            {% if sessionTime %}
+              {{ sessionTime.startTime }} to {{ sessionTime.endTime }}
+            {% else %}
+              No slots
+            {% endif %}
+          </h2>
+          <h2 class="nhsuk-heading-m">
+            <span class="nhsuk-caption-m">Slots total</span>
+            {{ totalSlots }}
+          </h2>
+        </div>
+      </div>
+    </div>
+
+    <div class="nhsuk-grid-row">
+      <div class="nhsuk-grid-column-three-quarters">
+        <form action="/z-sketching/chunks-sketch/delete-slots" method="post" id="session-structure">
+          <div id="slots-container" class="nhsuk-checkboxes nhsuk-checkboxes--small" data-module="nhsuk-checkboxes">
+
+            {% for chunk in chunks %}
+            {% if chunk.gapBefore %}
+            <div class="app-session-empty-time slot-container" data-start="{{ chunk.gapBefore.startTime }}" data-end="{{ chunk.gapBefore.endTime }}">
+              <div>
+                <div class="nhsuk-u-font-size-19">{{ chunk.gapBefore.startTime }} <span class="slot-end">to {{ chunk.gapBefore.endTime }}</span></div>
+                <div class="nhsuk-u-font-size-16 nhsuk-u-secondary-text-colour">{{ chunk.gapBefore.duration }} minutes</div>
+              </div>
+              <div>
+                <div class="nhsuk-u-font-size-19 nhsuk-u-font-weight-bold">Empty time</div>
+                <div><a href="#" class="nhsuk-u-font-size-16">Add a note</a></div>
+              </div>
+            </div>
+            {% endif %}
+            <div class="app-session-slots-chunk">
+              {% for slot in chunk.slots %}
+              <div class="slot{% if slot.isNonBookable %} is-staff-break{% endif %}">
+                <div class="nhsuk-checkboxes__item">
+                  <input class="nhsuk-checkboxes__input" id="computed-slot-{{ chunk.id }}-{{ slot.index }}" name="computedSlots[]" type="checkbox" value="{{ chunk.id }}-{{ slot.index }}" data-start="{{ slot.startTime }}" data-end="{{ slot.endTime }}"{% if slot.isNonBookable or slot.isHold or slot.isSpecialAppointment %} data-has-category{% endif %}>
+                  <label class="nhsuk-label nhsuk-checkboxes__label" for="computed-slot-{{ chunk.id }}-{{ slot.index }}">
+                    <span class="slot-container">
+                      <!-- time elements -->
+                      <span class="slot-time">
+                        {{ slot.startTime }} <span class="slot-end nhsuk-u-secondary-text-colour">to {{ slot.endTime }}</span><br>
+                        <span class="nhsuk-u-font-size-16 nhsuk-u-secondary-text-colour">{{ slot.duration }} minutes</span>
+                      </span>
+                      <!-- slot metadata elements -->
+                      <span class="slot-metadata">
+                        {% if slot.isNonBookable %}
+                          <span class="nhsuk-tag nhsuk-tag--grey">Non-bookable slot</span><br>
+                          <a href="#" class="nhsuk-u-font-size-16">Add a note</a>
+                        {% elseif slot.isSpecialAppointment %}
+                          <span class="nhsuk-tag nhsuk-tag--yellow">Special appointment</span><br>
+                          <a href="#" class="nhsuk-u-font-size-16">Add a note</a>
+                        {% elseif slot.isHold %}
+                          {% if slot.reason %}
+                            <span class="nhsuk-tag nhsuk-tag--white">{{ slot.reason | capitalize }}</span>
+                          {% else %}
+                            <span class="nhsuk-tag nhsuk-tag--orange">Hold</span><br>
+                            <a href="#" class="nhsuk-u-font-size-16">Add a note</a>
+                          {% endif %}
+                        {% endif %}
+                      </span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}
+              <div class="nhsuk-card nhsuk-card--warning">
+                <div class="nhsuk-card__content">
+                  <h3 class="nhsuk-u-font-size-22 nhsuk-card__heading">
+                    <span role="text">
+                      <span class="nhsuk-u-visually-hidden">Important: </span>No slots added
+                    </span>
+                  </h3>
+                  <div class="nhsuk-card__description">
+                    <p>
+                      There are no slots yet. Add slots to build up your clinic session. Then add categories and notes to your slots.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </form>
+        <!-- controls to add new chunks -->
+        <div class="app-insert-slots app-card-sticky">
+          <h2 class="nhsuk-heading-s nhsuk-u-margin-bottom-2">
+            Insert slots:
+            <span id="insert-slots-end-time" aria-live="polite" hidden class="nhsuk-u-font-weight-normal">
+              <span id="insert-slots-remainder" hidden><b>Indivisible.</b> Rounded down to </span>
+              <span id="insert-slots-count">SLOT COUNT</span> <span id="insert-slots-count-label">slots</span>, last slot ends at <span id="insert-slots-end-time-value">TIME</span>
+            </span>
+          </h2>
+          <form action="/z-sketching/chunks-sketch" method="post" id="insert-slots-form">
+            <div class="nhsuk-form-group">
+              <label class="nhsuk-label" for="start-time">Start time</label>
+              <div class="nhsuk-hint nhsuk-u-font-size-16">
+                for example 0900
+              </div>
+              <input type="text" class="nhsuk-input nhsuk-input--width-4" name="start-time" id="start-time" value="{{ values.startTime if errors and values else '' }}">
+            </div>
+            <div class="nhsuk-form-group">
+              <label class="nhsuk-label" for="end-time">End time</label>
+              <div class="nhsuk-hint nhsuk-u-font-size-16">
+                for example 1300
+              </div>
+              <input type="text" class="nhsuk-input nhsuk-input--width-4" name="end-time" id="end-time" value="{{ values.endTime if errors and values else '' }}">
+            </div>
+            <div class="nhsuk-form-group">
+              <label class="nhsuk-label" for="slot-duration">Slot duration</label>
+              <div class="nhsuk-hint nhsuk-u-font-size-16">
+                in minutes
+              </div>
+              <input type="text" class="nhsuk-input nhsuk-input--width-4" name="slot-duration" id="slot-duration" value="{{ values.slotDuration if errors and values else '' }}">
+            </div>
+            <div class="nhsuk-form-group">
+              <button type="submit" class="nhsuk-button nhsuk-button--small nhsuk-button--secondary-solid">Insert slots</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="nhsuk-grid-column-one-quarter app-side-panel">
+        <div class="nhsuk-card nhsuk-card--feature app-card--feature-light-grey nhsuk-u-margin-top-0 nhsuk-u-margin-bottom-4">
+          <div class="nhsuk-card__content">
+            <h3 class="nhsuk-card__heading nhsuk-u-font-size-19">
+              Categories
+            </h3>
+            <ul class="nhsuk-list">
+              <li>
+                <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-special-appointment">Special appointment</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-hold-rebooking">Rebooking</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-hold-web-rebooking">Online booking</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-hold-technical-recall">Technical recall</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-hold-generic">Other hold</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-non-bookable-generic">Other non-bookable</button>
+              </li>
+            </ul>
+            <ul class="nhsuk-list">
+              <li>
+                <button class="nhsuk-link app-link--error" type="submit" form="session-structure" formaction="/z-sketching/chunks-sketch/clear-slot-type">Remove categories</button>  
+              </li>
+            </ul>
+            <!-- <ul class="nhsuk-list">
+              <li>
+                <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-staff-break">Staff break</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-staff-meeting">Staff meeting</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-admin">Admin</button>
+              </li>
+              <li>
+                <button class="nhsuk-link" form="session-structure" formaction="/z-sketching/chunks-sketch/mark-downtime">Downtime</button>
+              </li>
+            </ul> -->
+          </div>
+        </div>
+        <div class="nhsuk-card nhsuk-u-margin-top-0">
+          <div class="nhsuk-card__content">
+            <ul class="nhsuk-list">
+              <li>
+                <button class="nhsuk-link app-link--error" type="submit" form="session-structure" formaction="/z-sketching/chunks-sketch/delete-slots">Delete selected slots</button>  
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nhsuk-grid-row">
+      <a href="javascript: return false;" class="nhsuk-button">Save session structure and continue</a>
+    </div>
+
+  </div>
+</div>
+
+<hr>
+<div>
+  {{ button({
+    text: "Reset session data (this won't be in ther real thing obvs)",
+    classes: "nhsuk-button--warning",
+    href: "/prototype-admin/reset?returnPage=" + (currentPage | urlencode)
+  }) }}
+</div>
+
+{% endblock %}
+
+{% block pageScripts %}
+  <script type="text/javascript">
+
+    // shift select for checkboxes
+    (function () {
+      var container = document.getElementById('slots-container')
+      if (!container) return
+
+      var lastClicked = null
+      var selector = 'input[type="checkbox"][name="computedSlots[]"]'
+
+      container.addEventListener('click', function (event) {
+        var checkbox = event.target
+        if (event.shiftKey && !checkbox.matches(selector)) {
+          if (checkbox.closest('a, button, input, select, textarea')) return
+          var label = checkbox.closest('label')
+          if (!label || !label.control || !label.control.matches(selector) || label.control.disabled) return
+
+          event.preventDefault()
+          label.control.focus()
+          label.control.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }))
+          return
+        }
+        if (!checkbox.matches(selector) || checkbox.disabled) return
+
+        var checkboxes = Array.from(container.querySelectorAll(selector))
+        var lastIndex = checkboxes.indexOf(lastClicked)
+        var currentIndex = checkboxes.indexOf(checkbox)
+
+        if (event.shiftKey && lastIndex !== -1) {
+          var start = Math.min(lastIndex, currentIndex)
+          var end = Math.max(lastIndex, currentIndex)
+
+          for (var index = start; index <= end; index++) {
+            var item = checkboxes[index]
+            if (item === checkbox || item.disabled || item.checked === checkbox.checked) continue
+            item.checked = checkbox.checked
+            item.dispatchEvent(new Event('input', { bubbles: true }))
+            item.dispatchEvent(new Event('change', { bubbles: true }))
+          }
+        }
+
+        lastClicked = checkbox
+      })
+    })();
+
+    // Insert slot calculator function
+    (function () {
+      var form = document.getElementById('insert-slots-form')
+      var output = document.getElementById('insert-slots-end-time')
+      var outputValue = document.getElementById('insert-slots-end-time-value')
+      var outputCount = document.getElementById('insert-slots-count')
+      var outputCountLabel = document.getElementById('insert-slots-count-label')
+      var outputRemainder = document.getElementById('insert-slots-remainder')
+      if (!form || !output || !outputValue || !outputCount || !outputCountLabel || !outputRemainder) return
+
+      var startInput = form.querySelector('#start-time')
+      var endInput = form.querySelector('#end-time')
+      var durationInput = form.querySelector('#slot-duration')
+
+      function pad (number) {
+        return String(number).padStart(2, '0')
+      }
+
+      // Uses the same rules as the server-side validation
+      function update () {
+        var start = startInput.value.trim()
+        var end = endInput.value.trim()
+        var duration = durationInput.value.trim()
+        var validTime = function (time) {
+          return /^\d{4}$/.test(time) && Number(time.slice(0, 2)) <= 23 && Number(time.slice(2)) <= 59
+        }
+
+        if (!validTime(start) || !validTime(end) || !/^[1-9]\d*$/.test(duration)) {
+          output.hidden = true
+          return
+        }
+
+        var startMinutes = Number(start.slice(0, 2)) * 60 + Number(start.slice(2))
+        var desiredEndMinutes = Number(end.slice(0, 2)) * 60 + Number(end.slice(2))
+        var count = Math.floor((desiredEndMinutes - startMinutes) / Number(duration))
+
+        if (desiredEndMinutes <= startMinutes || count < 1) {
+          output.hidden = true
+          return
+        }
+
+        var endMinutes = startMinutes + Number(duration) * count
+
+        outputCount.textContent = count
+        outputCountLabel.textContent = count === 1 ? 'slot' : 'slots'
+        outputValue.textContent = pad(Math.floor(endMinutes / 60)) + ':' + pad(endMinutes % 60)
+        outputRemainder.hidden = endMinutes === desiredEndMinutes
+        output.hidden = false
+      }
+
+      form.addEventListener('input', update)
+      update()
+    })();
+
+    // insert, category, delete and undo requests without a page reload
+    (function () {
+      var form = document.getElementById('session-structure')
+      var container = document.getElementById('slots-container')
+      var summaryContainer = document.getElementById('session-summary')
+      var main = document.getElementById('maincontent')
+      if (!form || !container || !main) return
+
+      var base = '/z-sketching/chunks-sketch/'
+      var actions = [
+        'mark-special-appointment',
+        'mark-hold-rebooking',
+        'mark-hold-web-rebooking',
+        'mark-hold-technical-recall',
+        'mark-hold-generic',
+        'mark-non-bookable-generic',
+        'clear-slot-type',
+        'delete-slots',
+        'undo-delete'
+      ]
+      var requestErrors = {
+        'delete-slots': 'The slots could not be confirmed as deleted. Reload the page to check before trying again.',
+        'undo-delete': 'The undo could not be confirmed. Reload the page to check before trying again.',
+        'insert': 'The slots could not be confirmed as inserted. Reload the page to check before trying again.'
+      }
+      var insertForm = document.getElementById('insert-slots-form')
+      var insertButton = insertForm && insertForm.querySelector('button[type="submit"]')
+      var pending = false
+
+      function clearUncheckedInputs () {
+        form.querySelectorAll('input[type="hidden"][name="computedSlots[]"]').forEach(function (input) {
+          if (input.value === '_unchecked') input.remove()
+        })
+      }
+
+      function showError (summary) {
+        var existing = main.querySelector('.nhsuk-error-summary')
+        if (existing) existing.remove()
+        if (summary) {
+          main.prepend(summary)
+          summary.setAttribute('tabindex', '-1')
+          summary.focus()
+        }
+      }
+
+      function showRequestError (name) {
+        var summary = document.createElement('div')
+        summary.className = 'nhsuk-error-summary'
+        summary.setAttribute('role', 'alert')
+        var heading = document.createElement('h2')
+        heading.className = 'nhsuk-error-summary__title'
+        heading.textContent = 'There is a problem'
+        var body = document.createElement('div')
+        body.className = 'nhsuk-error-summary__body'
+        body.textContent = requestErrors[name] || 'The category update could not be confirmed. Reload the page to check before trying again.'
+        summary.append(heading, body)
+        showError(summary)
+      }
+
+      // Sends a request, swaps in the updated schedule, and reports the outcome
+      function send (url, body, outcome, onSuccess) {
+        var checkboxes = Array.from(container.querySelectorAll('input[type="checkbox"]'))
+        var disabled = checkboxes.map(function (checkbox) { return checkbox.disabled })
+        var valuesBefore = Array.from(container.querySelectorAll('input[name="computedSlots[]"]')).map(function (checkbox) { return checkbox.value })
+        checkboxes.forEach(function (checkbox) { checkbox.disabled = true })
+        form.setAttribute('aria-busy', 'true')
+        if (insertForm) insertForm.setAttribute('aria-busy', 'true')
+        if (insertButton) insertButton.setAttribute('aria-disabled', 'true')
+        pending = true
+        form.dispatchEvent(new CustomEvent('chunks-sketch:busy'))
+
+        fetch(url, {
+          method: 'POST',
+          body: body,
+          credentials: 'same-origin'
+        })
+          .then(function (response) {
+            if (!response.ok) throw new Error('Request failed: ' + response.status)
+            return response.text().then(function (html) {
+              return { html: html, redirected: response.redirected }
+            })
+          })
+          .then(function (result) {
+            var doc = new DOMParser().parseFromString(result.html, 'text/html')
+            var updatedMain = doc.getElementById('maincontent')
+            var updatedContainer = doc.getElementById('slots-container')
+            var updatedSummary = doc.getElementById('session-summary')
+            var summary = updatedMain && updatedMain.querySelector('.nhsuk-error-summary')
+            if (!updatedMain || !updatedContainer || (!result.redirected && !summary)) {
+              throw new Error('Unexpected response')
+            }
+
+            container.innerHTML = updatedContainer.innerHTML
+            if (summaryContainer && updatedSummary) summaryContainer.innerHTML = updatedSummary.innerHTML
+            showError(summary)
+            outcome.ok = !summary
+            outcome.newValues = Array.from(container.querySelectorAll('input[name="computedSlots[]"]'))
+              .map(function (checkbox) { return checkbox.value })
+              .filter(function (value) { return valuesBefore.indexOf(value) === -1 })
+            if (outcome.ok && onSuccess) onSuccess()
+          })
+          .catch(function (error) {
+            console.error(error)
+            showRequestError(outcome.action)
+          })
+          .finally(function () {
+            checkboxes.forEach(function (checkbox, index) { checkbox.disabled = disabled[index] })
+            form.removeAttribute('aria-busy')
+            if (insertForm) insertForm.removeAttribute('aria-busy')
+            if (insertButton) insertButton.removeAttribute('aria-disabled')
+            pending = false
+            form.dispatchEvent(new CustomEvent('chunks-sketch:updated', { detail: outcome }))
+          })
+      }
+
+      form.addEventListener('submit', function (event) {
+        var submitter = event.submitter
+        var action = submitter && submitter.getAttribute('formaction')
+
+        if (pending) {
+          event.preventDefault()
+          clearUncheckedInputs()
+          setTimeout(clearUncheckedInputs, 0)
+          return
+        }
+        var name = action && action.indexOf(base) === 0 ? action.slice(base.length) : null
+        if (actions.indexOf(name) === -1) return
+
+        event.preventDefault()
+        clearUncheckedInputs()
+        // The prototype kit may append unchecked inputs later in the submit event.
+        setTimeout(clearUncheckedInputs, 0)
+        var body = new URLSearchParams(new FormData(form))
+        var selected = body.getAll('computedSlots[]').filter(function (value) { return value !== '_unchecked' })
+        send(submitter.formAction, body, {
+          action: name,
+          ok: false,
+          selected: selected,
+          // Times are recorded now because the selected slots may not exist after the update
+          selectedTimes: selected.map(function (value) {
+            var checkbox = container.querySelector('input[name="computedSlots[]"][value="' + value + '"]')
+            return checkbox ? { start: checkbox.getAttribute('data-start'), end: checkbox.getAttribute('data-end') } : null
+          }).filter(Boolean)
+        })
+      })
+
+      if (insertForm) {
+        insertForm.addEventListener('submit', function (event) {
+          event.preventDefault()
+          if (pending) return
+
+          send(insertForm.action, new URLSearchParams(new FormData(insertForm)), { action: 'insert', ok: false }, function () {
+            Array.from(insertForm.querySelectorAll('input[type="text"]')).forEach(function (input) { input.value = '' })
+            // Hide the end time preview
+            insertForm.dispatchEvent(new Event('input', { bubbles: true }))
+            var startTime = insertForm.querySelector('#start-time')
+            if (startTime) startTime.focus({ preventScroll: true })
+          })
+        })
+      }
+    })();
+
+    // enable category and delete buttons based on selection
+    (function () {
+      var form = document.getElementById('session-structure')
+      var container = document.getElementById('slots-container')
+      if (!form || !container) return
+
+      var base = '/z-sketching/chunks-sketch/'
+      var assignButtons = [
+        'mark-special-appointment',
+        'mark-hold-rebooking',
+        'mark-hold-web-rebooking',
+        'mark-hold-technical-recall',
+        'mark-hold-generic',
+        'mark-non-bookable-generic'
+      ].map(function (action) {
+        return document.querySelector('button[form="session-structure"][formaction="' + base + action + '"]')
+      }).filter(Boolean)
+      var removeButton = document.querySelector('button[form="session-structure"][formaction="' + base + 'clear-slot-type"]')
+      var deleteButton = document.querySelector('button[form="session-structure"][formaction="' + base + 'delete-slots"]')
+
+      var allButtons = assignButtons.concat(removeButton || [], deleteButton || [])
+
+      function setDisabled (button, disabled) {
+        button.setAttribute('aria-disabled', disabled ? 'true' : 'false')
+      }
+
+      function setButtons (assignEnabled, removeEnabled) {
+        assignButtons.forEach(function (button) { setDisabled(button, !assignEnabled) })
+        if (removeButton) setDisabled(removeButton, !removeEnabled)
+        if (deleteButton) setDisabled(deleteButton, !assignEnabled)
+      }
+
+      // aria-disabled buttons stay focusable and clickable, so cancel their submission
+      allButtons.forEach(function (button) {
+        button.addEventListener('click', function (event) {
+          if (button.getAttribute('aria-disabled') === 'true') event.preventDefault()
+        })
+      })
+
+      function updateButtons () {
+        var selected = container.querySelectorAll('input[type="checkbox"][name="computedSlots[]"]:checked')
+        var hasCategory = Array.from(selected).some(function (checkbox) {
+          return checkbox.hasAttribute('data-has-category')
+        })
+        setButtons(selected.length > 0, hasCategory)
+      }
+
+      container.addEventListener('change', updateButtons)
+      form.addEventListener('chunks-sketch:busy', function () { setButtons(false, false) })
+      form.addEventListener('chunks-sketch:updated', updateButtons)
+      window.addEventListener('pageshow', updateButtons)
+      updateButtons()
+    })();
+
+    // inline messages after inserting or deleting slots
+    (function () {
+      var form = document.getElementById('session-structure')
+      var container = document.getElementById('slots-container')
+      var card = document.querySelector('.app-card-sticky')
+      var startTime = document.getElementById('start-time')
+      if (!form || !container) return
+
+      var base = '/z-sketching/chunks-sketch/'
+      // Only one message is shown at a time: { type, element, place, deletedValues? }
+      var current = null
+
+      var announcer = document.createElement('div')
+      announcer.className = 'nhsuk-u-visually-hidden'
+      announcer.setAttribute('role', 'status')
+      document.body.append(announcer)
+
+      function announce (text) {
+        announcer.textContent = ''
+        // Set the text after a pause so repeated messages are still announced
+        setTimeout(function () { announcer.textContent = text }, 50)
+      }
+
+      function plural (count, word) {
+        return count + (count === 1 ? ' slot ' : ' slots ') + word
+      }
+
+      function checkboxes () {
+        return Array.from(container.querySelectorAll('input[name="computedSlots[]"]'))
+      }
+
+      function chunkElement (chunkId) {
+        var checkbox = checkboxes().find(function (input) {
+          return input.value.replace(/-\d+$/, '') === chunkId
+        })
+        return checkbox && checkbox.closest('.app-session-slots-chunk')
+      }
+
+      function remove () {
+        if (current && current.element.parentNode) current.element.remove()
+        current = null
+      }
+
+      function build (type, text, canUndo) {
+        var element = document.createElement('div')
+        element.className = 'app-inline-message app-inline-message--' + type
+        var message = document.createElement('div')
+        message.className = 'nhsuk-u-font-size-19 app-inline-message__text'
+        message.textContent = text
+        element.append(message)
+        if (canUndo) {
+          // Submits the slots form, so the request script handles it like the other buttons
+          var undo = document.createElement('button')
+          undo.type = 'submit'
+          undo.className = 'nhsuk-link nhsuk-link--reverse nhsuk-u-font-size-19'
+          undo.setAttribute('form', 'session-structure')
+          undo.setAttribute('formaction', base + 'undo-delete')
+          undo.textContent = 'Undo'
+          element.append(undo)
+        }
+        var dismiss = document.createElement('button')
+        dismiss.type = 'button'
+        dismiss.className = 'nhsuk-link nhsuk-link--reverse nhsuk-u-font-size-19'
+        dismiss.textContent = 'Dismiss'
+        dismiss.addEventListener('click', function () {
+          remove()
+          if (startTime) startTime.focus()
+        })
+        element.append(dismiss)
+        return element
+      }
+
+      function scrollIntoPlace (element) {
+        var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        // Keep the message clear of the sticky insert form
+        element.style.scrollMarginBottom = ((card ? card.offsetHeight : 0) + 16) + 'px'
+        element.scrollIntoView({ block: 'end', behavior: reduceMotion ? 'auto' : 'smooth' })
+      }
+
+      function show (message) {
+        remove()
+        if (!message.place()) return
+        current = message
+        announce(message.element.querySelector('.app-inline-message__text').textContent)
+        scrollIntoPlace(message.element)
+      }
+
+      // Message after the last of the given slots, for inserted or reinstated slots
+      function addedMessage (type, values) {
+        var inputs = checkboxes().filter(function (input) { return values.indexOf(input.value) !== -1 })
+        if (!inputs.length) return null
+        var contiguous = inputs.every(function (input, index) {
+          return index === 0 || input.getAttribute('data-start') === inputs[index - 1].getAttribute('data-end')
+        })
+        // Only give a time range when the slots run on without a break
+        var text = plural(inputs.length, type) + (contiguous
+          ? ', ' + inputs[0].getAttribute('data-start') + ' to ' + inputs[inputs.length - 1].getAttribute('data-end')
+          : '')
+        var chunkId = inputs[inputs.length - 1].value.replace(/-\d+$/, '')
+        var element = build(type, text, false)
+        return {
+          type: type,
+          element: element,
+          place: function () {
+            var chunk = chunkElement(chunkId)
+            if (chunk) chunk.after(element)
+            return Boolean(chunk)
+          }
+        }
+      }
+
+      function deletedMessage (outcome) {
+        // Place the message where the last deleted slot was
+        var last = outcome.selectedTimes.reduce(function (latest, times) {
+          return !latest || times.start > latest.start ? times : latest
+        }, null)
+        if (!last) return null
+        var element = build('deleted', plural(outcome.selected.length, 'deleted'), true)
+        return {
+          type: 'deleted',
+          element: element,
+          deletedValues: outcome.selected,
+          place: function () {
+            var gap = Array.from(container.querySelectorAll('.app-session-empty-time')).find(function (block) {
+              return block.getAttribute('data-start') <= last.start && last.start < block.getAttribute('data-end')
+            })
+            var hasSlotAfter = checkboxes().some(function (input) {
+              return input.getAttribute('data-start') >= last.end
+            })
+            if (gap) {
+              gap.after(element)
+            } else if (hasSlotAfter) {
+              container.prepend(element)
+            } else {
+              container.append(element)
+            }
+            return true
+          }
+        }
+      }
+
+      form.addEventListener('chunks-sketch:updated', function (event) {
+        var outcome = event.detail
+        if (!outcome) return
+        var redrawn = current && !container.contains(current.element)
+
+        if (outcome.action === 'insert' && outcome.ok && outcome.newValues.length) {
+          var inserted = addedMessage('inserted', outcome.newValues)
+          if (inserted) show(inserted)
+        } else if (outcome.action === 'delete-slots' && outcome.ok) {
+          var deleted = deletedMessage(outcome)
+          if (deleted) show(deleted)
+        } else if (outcome.action === 'undo-delete' && current && current.type === 'deleted') {
+          if (outcome.ok) {
+            var values = current.deletedValues
+            remove()
+            var restored = checkboxes().find(function (input) { return values.indexOf(input.value) !== -1 })
+            if (restored) restored.focus({ preventScroll: true })
+            var reinstated = addedMessage('reinstated', values)
+            if (reinstated) show(reinstated)
+          } else if (redrawn) {
+            // The server could not undo the delete, and its error summary has focus
+            remove()
+          }
+        } else if (current && current.type === 'deleted' && outcome.ok) {
+          // Any other change means the delete can no longer be undone
+          remove()
+        } else if (redrawn && !current.place()) {
+          // The schedule was redrawn, and the inserted or reinstated slots no longer exist
+          current = null
+        }
+      })
+    })()
+  </script>
+{% endblock %}

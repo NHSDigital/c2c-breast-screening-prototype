@@ -13,6 +13,8 @@
       two-thirds: math.percentage(math.div(2, 3)),
       three-quarters: math.percentage(math.div(3, 4)),
       one-fifth: math.percentage(math.div(1, 5)),
+      two-fifths: math.percentage(math.div(2, 5)),
+      three-fifths: math.percentage(math.div(3, 5)),
       four-fifths: math.percentage(math.div(4, 5)),
       full: 100%
     ),
@@ -97,6 +99,9 @@
 @forward "components/template-card";
 @forward "components/template-preview-dialog";
 @forward "components/workflow";
+
+// sketching chunks only
+@forward "components/chunks-sketch";
 
 //{% set containerClasses = "nhsuk-width-container-fluid" %}
 // Add your custom CSS/Sass styles below.

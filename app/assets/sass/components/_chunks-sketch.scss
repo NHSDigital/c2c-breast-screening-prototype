@@ -1,0 +1,31 @@
+@use "nhsuk-frontend/dist/nhsuk/core" as *;
+
+.app-session-slots-chunk {
+  // margin-bottom: nhsuk-spacing(5);
+}
+
+.app-session-empty-time {
+  margin: nhsuk-spacing(5) 0;
+  padding: nhsuk-spacing(3) nhsuk-spacing(2) nhsuk-spacing(3) nhsuk-spacing(7);
+  background-color: nhsuk-colour("grey-5") !important;
+  background-image: repeating-linear-gradient(130deg, nhsuk-colour("grey-4"), nhsuk-colour("grey-4") 1px, transparent 1px, transparent 10px);
+  border: 1px solid $nhsuk-border-colour;
+}
+
+.app-inline-message {
+  background-color: nhsuk-colour("blue");
+  color: nhsuk-colour("white");
+  padding: nhsuk-spacing(3);
+  margin-bottom: nhsuk-spacing(5);
+  display: flex;
+  gap: 1.75rem;
+
+  & > :last-child {
+    align-self: flex-end;
+    margin-left: auto;
+  }
+}
+
+.app-inline-message--deleted {
+
+}
