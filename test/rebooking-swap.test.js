@@ -29,7 +29,7 @@ async function setup (t, initialParticipants) {
     date_of_birth: `Date ${index + 1}`,
     age: 50 + index
   }))
-  const data = { ...defaults, participants: { default: participants } }
+  const data = { ...defaults, participants }
   const app = express()
   app.use(express.urlencoded({ extended: true }))
   app.use((req, res, next) => {
@@ -113,7 +113,7 @@ test('rejects invalid selections without changing the order', async t => {
 })
 
 test('shows and swaps ten default participants in a fresh session without staging them', async t => {
-  const initialParticipants = structuredClone(defaults.participants.default)
+  const initialParticipants = structuredClone(defaults.participants)
   const { data, participants, url, post } = await setup(t, initialParticipants)
   const bookUrl = url.replace('/rearrange-participants', '/book-participants')
   const bookingPage = await (await fetch(bookUrl)).text()

@@ -5,7 +5,7 @@ const page = 'rebooking/rearrange-participants'
 const pageAlt = 'rebooking/rearrange-participants-alt'
 
 function participantSelection (data) {
-  const participants = (data.participants && data.participants.default) || []
+  const participants = Array.isArray(data.participants) ? data.participants : []
   const staged = participants.filter(participant => participant.status === 'staged')
   const selected = staged.length ? staged : participants.slice(0, 10)
   const selectedById = new Map(selected.map(participant => [participant.participantId, participant]))

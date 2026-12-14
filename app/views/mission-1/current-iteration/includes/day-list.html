@@ -1,15 +1,9 @@
-{% set bookedParticipants = [] %}
-{% for participant in data.participants %}
-  {% if participant.status === "staged" %}
-    {% set bookedParticipants = (bookedParticipants.push(participant), bookedParticipants) %}
-  {% endif %}
-{% endfor %}
-
 {# Two staff breaks follow the seventh booking (or the last booking if fewer) #}
 {% set breakStart = 7 if bookedParticipants.length >= 7 else bookedParticipants.length %}
 
+<form action="/mission-1/current-iteration/06-booked" method="post">
 <div class="nhsuk-grid-row">
-  <div class="nhsuk-grid-column-full">
+  <div class="nhsuk-grid-column-four-fifths">
     <table class="nhsuk-table ">
       <thead class="nhsuk-table__head">
         <tr class="nhsuk-table__row">
@@ -27,7 +21,7 @@
           </th>
         </tr>
       </thead>
-      <tbody class="nhsuk-table__body nhsuk-table--striped">
+      <tbody class="nhsuk-table__body nhsuk-table--striped nhsuk-checkboxes nhsuk-checkboxes--small">
         {% for slot in range(0, bookedParticipants.length + 2) %}
           {% set minutes = 540 + slot * 10 %}
           {% set hour = minutes // 60 %}
@@ -45,7 +39,12 @@
           {% else %}
             {% set participant = bookedParticipants[slot if slot < breakStart else slot - 2] %}
             <tr class="nhsuk-table__row">
-              <td class="nhsuk-table__cell">{{ time }}</td>
+              <td class="nhsuk-table__cell">
+                <div class="nhsuk-checkboxes__item">
+                  <input class="nhsuk-checkboxes__input" id="slot-{{ slot }}" name="_swapParticipants" type="checkbox" value="{{ participant.participantId }}"{% if participant.participantId in selectedParticipantIds %} checked{% endif %}>
+                  <label class="nhsuk-label nhsuk-checkboxes__label" for="slot-{{ slot }}">{{ time }}<span class="nhsuk-u-visually-hidden"> {{ participant.display_name }}</span></label>
+                </div>
+              </td>
               <td class="nhsuk-table__cell">
                 <span class="nhsuk-u-font-code nhsuk-u-nowrap">{{ participant.nhs_number }}</span>
               </td>
@@ -57,4 +56,17 @@
       </tbody>
     </table>
   </div>
+  <div class="nhsuk-grid-column-one-fifth" style="position: sticky; top: 0;">
+    <div class="app-side-panel">
+      <h3 class="nhsuk-heading-s">Change slots</h3>
+      <div class="nhsuk-body-s nhsuk-u-secondary-text-colour nhsuk-u-margin-bottom-2">With selected:</div>
+      <ul class="nhsuk-list">
+        <li><button id="swap-button" type="submit" class="panel-item nhsuk-link">Swap participant slots</button></li>
+      </ul>
+      <button class="nhsuk-button nhsuk-button--primary nhsuk-button--small nhsuk-u-margin-bottom-0" type="submit" formaction="/mission-1/current-iteration/confirm-participant-order">
+        Confirm participant order
+      </button>
+    </div>
+  </div>
 </div>
+</form>

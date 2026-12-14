@@ -12,15 +12,29 @@ const { buildSessionSlots, nonBookableHandler, clearTagsHandler } = require('./s
 
 const isWholeNumber = str => /^\d+$/.test(str)
 
-router.get('/mission-1/current-iteration/06-booked', function (req, res) {
-  const participants = Array.isArray(req.session.data.participants) ? req.session.data.participants : []
+const bookedPage = 'mission-1/current-iteration/06-booked'
 
-  const data = req.session.data
-
-  // Mirrors the day-list include: 10 minute slots from 09:00, with two staff breaks after the seventh booking
+function bookedParticipants (data) {
+  const participants = Array.isArray(data.participants) ? data.participants : []
   const staged = participants.filter(participant => participant.status === 'staged')
-  const breakStart = Math.min(7, staged.length)
-  staged.forEach((participant, index) => {
+  const byId = new Map(staged.map(participant => [participant.participantId, participant]))
+  const order = Array.isArray(data.missionOneBookedOrder) ? data.missionOneBookedOrder : []
+  const ordered = []
+
+  for (const id of order) {
+    if (byId.has(id)) {
+      ordered.push(byId.get(id))
+      byId.delete(id)
+    }
+  }
+  ordered.push(...byId.values())
+  return ordered
+}
+
+function updateBookedAppointments (data, participants) {
+  // Mirrors the day-list include: 10 minute slots from 09:00, with two staff breaks after the seventh booking
+  const breakStart = Math.min(7, participants.length)
+  participants.forEach((participant, index) => {
     const slot = index < breakStart ? index : index + 2
     const minutes = 540 + slot * 10
     const time = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
@@ -35,8 +49,43 @@ router.get('/mission-1/current-iteration/06-booked', function (req, res) {
       locationName: data.locationName
     }
   })
+}
 
-  res.render('mission-1/current-iteration/06-booked')
+router.get('/mission-1/current-iteration/06-booked', function (req, res) {
+  const participants = bookedParticipants(req.session.data)
+  updateBookedAppointments(req.session.data, participants)
+  res.render(bookedPage, {
+    bookedParticipants: participants,
+    selectedParticipantIds: [],
+    orderConfirmed: req.query._orderConfirmed === '1'
+  })
+})
+
+router.post('/mission-1/current-iteration/confirm-participant-order', function (req, res) {
+  res.redirect('/mission-1/current-iteration/06-booked?_orderConfirmed=1')
+})
+
+router.post('/mission-1/current-iteration/06-booked', function (req, res) {
+  const participants = bookedParticipants(req.session.data)
+  const selected = [].concat(req.body._swapParticipants || []).filter(value => value !== '_unchecked')
+  const indices = selected.map(id => participants.findIndex(participant => participant.participantId === id))
+
+  if (selected.length !== 2 || indices.includes(-1) || indices[0] === indices[1]) {
+    updateBookedAppointments(req.session.data, participants)
+    return res.render(bookedPage, {
+      bookedParticipants: participants,
+      selectedParticipantIds: selected,
+      swapError: 'Select 2 participants to swap their slots'
+    })
+  }
+
+  const [first, second] = indices
+  const firstParticipant = participants[first]
+  participants[first] = participants[second]
+  participants[second] = firstParticipant
+  req.session.data.missionOneBookedOrder = participants.map(participant => participant.participantId)
+  updateBookedAppointments(req.session.data, participants)
+  res.redirect('/mission-1/current-iteration/06-booked')
 })
 
 // Checks a { day, month, year } object has numeric values for each field, regardless of whether they form a real date
