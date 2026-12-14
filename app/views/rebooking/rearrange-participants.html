@@ -1,0 +1,116 @@
+{% extends 'layout.html' %}
+
+{% set pageName = "Adjust the order of participants" %}
+
+
+{% from "mission-1/current-iteration/includes/primary-navigation.html" import primaryNavigation %}
+{% from "rebooking/_slot-time.html" import slotTime %}
+{% block header %}
+{{ primaryNavigation("Batches", serviceName, bsoName) }}
+{% endblock %}
+
+{% block beforeContent %}
+
+{% endblock %}
+
+{% block content %}
+
+{% if swapError %}
+<div class="nhsuk-error-summary" data-module="nhsuk-error-summary">
+  <div role="alert">
+    <h2 class="nhsuk-error-summary__title">There is a problem</h2>
+    <div class="nhsuk-error-summary__body">
+      <ul class="nhsuk-list nhsuk-error-summary__list">
+        <li><a href="{{ '#slot-0' if rearrangedParticipants.length else '#swap-button' }}">{{ swapError }}</a></li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="nhsuk-u-reading-width">
+  <h1 class="nhsuk-heading-l">
+    <span class="nhsuk-caption-l">Worthing - test day September 2026</span>
+    Adjust the order of participants
+  </h1>
+</div>
+
+<form action="/rebooking/rearrange-participants" method="post">
+<div class="nhsuk-grid-row">
+  <div class="nhsuk-grid-column-four-fifths">
+    <table class="nhsuk-table app-participant-table nhsuk-table-responsive">
+      <thead class="nhsuk-table__head">
+        <tr class="nhsuk-table__row">
+          <th scope="col" class="nhsuk-table__header app-column-time">
+            Time
+          </th>
+          <th scope="col" class="nhsuk-table__header">
+            Participant
+          </th>
+          <th scope="col" class="nhsuk-table__header">
+            Date of birth
+          </th>
+        </tr>
+      </thead>
+      <tbody class="nhsuk-table__body nhsuk-checkboxes nhsuk-checkboxes--small">
+        {% set bookingIndex = 0 %}
+        {% for participant in rearrangedParticipants %}
+            {% if bookingIndex === 5 %}
+              <tr class="nhsuk-table__row app-container-staff-break">
+                <td class="nhsuk-table__cell">
+                  09:20 <span class="nhsuk-u-secondary-text-colour nhsuk-u-font-size-16">to 10:20</span>
+                </td>
+                <td colspan="2" class="nhsuk-table__cell">
+                  <span class="nhsuk-tag nhsuk-tag--grey">Staff break</span>
+                </td>
+              </tr>
+            {% endif %}
+            <tr class="nhsuk-table__row">
+              <td class="nhsuk-table__cell">
+                <div class="nhsuk-checkboxes__item">
+                  <input class="nhsuk-checkboxes__input" id="slot-{{ bookingIndex }}" name="_swapParticipants" type="checkbox" value="{{ participant.participantId }}"{% if participant.participantId in selectedParticipantIds %} checked{% endif %}>
+                  <label class="nhsuk-label nhsuk-checkboxes__label" for="slot-{{ bookingIndex }}">
+                    {{ slotTime(bookingIndex) }}
+                  </label>
+                </div>
+              </td>
+              <td class="nhsuk-table__cell">
+                <a href="#">{{ participant.display_name }}</a>
+                <div class="nhsuk-u-secondary-text-colour nhsuk-u-nowrap">NHS number: <span class="nhsuk-u-font-code">{{ participant.nhs_number }}</span></div>
+              </td>
+              <td class="nhsuk-table__cell">
+                {{ participant.date_of_birth }}
+                <div class="nhsuk-u-secondary-text-colour nhsuk-u-font-size-16">({{ participant.age }} years)</div>
+              </td>
+            </tr>
+            {% set bookingIndex = bookingIndex + 1 %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="nhsuk-grid-column-one-fifth" style="position: sticky; top: 0;">
+      <div class="app-side-panel" id="side-panel">
+        <h3 class="nhsuk-heading-s">Change slots</h3>
+        <div class="nhsuk-body-s nhsuk-u-secondary-text-colour nhsuk-u-margin-bottom-2">With selected:</div>
+        <ul class="nhsuk-list">
+          <li><button id="swap-button" type="submit" class="panel-item nhsuk-link">Swap participant slots</button></li>
+        </ul>
+        <p>
+        <a class="nhsuk-button nhsuk-button--primary nhsuk-button--small nhsuk-u-margin-bottom-0" href="book-participants-rearranged" type="button">
+          Confirm participant order
+        </a>
+      </p>
+      </div>
+    </div>
+</div>
+</form>
+
+{% endblock %}
+
+{% block pageScripts %}
+
+{% endblock %}
+
+{% block footer %}
+{{ footer() }}
+{% endblock %}
