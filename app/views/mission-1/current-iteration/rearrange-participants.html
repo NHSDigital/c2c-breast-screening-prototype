@@ -21,15 +21,28 @@
     </div>
   {% endif %}
 
+  {% if orderUpdated %}
+    {% set html %}
+      <p class="nhsuk-notification-banner__heading">Participant order updated</p>
+    {% endset %}
+    {{ notificationBanner({
+      html: html,
+      type: "success"
+    }) }}
+  {% endif %}
+
   <div class="nhsuk-u-reading-width">
     <h1 class="nhsuk-heading-l nhsuk-u-margin-bottom-3">
       <span class="nhsuk-caption-l">{{ data.clinicName }}</span>
-      Rearrange participant order
+      Change participant order
     </h1>
-    <div class="nhsuk-caption-m nhsuk-u-margin-bottom-6">
+    <div class="nhsuk-caption-m">
+          Tuesday {{ data.clinicTimespan }}
+      </div>
+      <div class="nhsuk-caption-m nhsuk-u-margin-bottom-6">
           {{ data.unitName }} at {{ data.locationName }}
       </div>
-    <h2 class="nhsuk-heading-m">Tuesday {{ data.clinicTimespan }}</h2>
+      <h2 class="nhsuk-heading-xs">Select 2 participants to swap their slots.</h2>
   </div>
 
   {% set rearranging = true %}

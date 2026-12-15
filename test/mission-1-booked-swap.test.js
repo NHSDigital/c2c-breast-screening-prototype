@@ -41,7 +41,7 @@ async function setup (t, count = 10) {
     req.session = { data }
     res.render = (page, locals) => res.send(env.render(page, {
       ...locals, data, serviceName: 'Test', bsoName: 'Test',
-      footer: () => '', notificationBanner: options => new nunjucks.runtime.SafeString(options.html),
+      footer: () => '', notificationBanner: options => new nunjucks.runtime.SafeString(`<div data-banner-type="${options.type}">${options.html}</div>`),
       actionLink: options => new nunjucks.runtime.SafeString(`<a href="${options.href}">${options.text}</a>`)
     }))
     next()
@@ -72,7 +72,7 @@ test('swaps booked slots across staff breaks and persists appointment details', 
   const initial = await (await fetch(url)).text()
   assert.equal(participantRows(initial).length, 10)
   assert.doesNotMatch(initial, /type="checkbox"|Swap participant slots|Confirm participant order/)
-  assert.match(initial, /href="\/mission-1\/current-iteration\/rearrange-participants"[^>]*>\s*Rearrange participant order/)
+  assert.match(initial, /href="\/mission-1\/current-iteration\/rearrange-participants"[^>]*>\s*Change participant order/)
   assert.match(initial, /Download \.csv/)
   assert.equal((initial.match(/class="nhsuk-table__row slot is-staff-break"/g) || []).length, 2)
   assert.equal(participants[1].booked_appointment.time, '09:10')
@@ -84,15 +84,17 @@ test('swaps booked slots across staff breaks and persists appointment details', 
   assert.match(rearrange, /Swap participant slots/)
   assert.match(rearrange, /Confirm participant order/)
   assert.doesNotMatch(rearrange, /Download \.csv/)
+  assert.doesNotMatch(rearrange, /Participant order updated/)
 
   const response = await post(['p2', '_unchecked', 'p8'])
   assert.equal(response.status, 302)
-  assert.equal(response.headers.get('location'), '/mission-1/current-iteration/rearrange-participants')
+  assert.equal(response.headers.get('location'), '/mission-1/current-iteration/rearrange-participants?_orderUpdated=1')
   assert.equal(participants[1].booked_appointment.time, '10:30')
   assert.equal(participants[7].booked_appointment.time, '09:10')
   assert.equal(participants[1].episode_stage, 'scheduled')
 
-  const html = await (await fetch(rearrangeUrl)).text()
+  const html = await (await fetch(`${rearrangeUrl}?_orderUpdated=1`)).text()
+  assert.match(html, /data-banner-type="success"[\s\S]*Participant order updated/)
   const rows = participantRows(html)
   assert.match(rows[1], /09:10[\s\S]*Number 8[\s\S]*Participant 8[\s\S]*Date 8/)
   assert.match(rows[7], /10:30[\s\S]*Number 2[\s\S]*Participant 2[\s\S]*Date 2/)
@@ -114,6 +116,7 @@ test('rejects invalid selections and retains the checked participants', async t 
     assert.equal(response.status, 200)
     const html = await response.text()
     assert.match(html, /Select 2 participants to swap their slots/)
+    assert.doesNotMatch(html, /Participant order updated/)
     assert.match(participantRows(html)[0], /Participant 1/)
     if (selection.includes('p1')) assert.match(participantRows(html)[0], /value="p1" checked/)
     assert.equal(data.missionOneBookedOrder, undefined)
@@ -126,7 +129,8 @@ test('shows a specific error when more than two participants are selected', asyn
   const response = await post(['p1', 'p2', '_unchecked', 'p3'])
   assert.equal(response.status, 200)
   const html = await response.text()
-  assert.match(html, /Too many participants selected\.<br>Choose 2 participants to swap their slots\./)
+  assert.match(html, /Too many participants selected\. Choose 2 participants to swap their slots\./)
+  assert.doesNotMatch(html, /Participant order updated/)
   const rows = participantRows(html)
   for (const [index, id] of ['p1', 'p2', 'p3'].entries()) {
     assert.ok(rows[index].includes(`value="${id}" checked`))

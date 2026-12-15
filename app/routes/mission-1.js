@@ -65,7 +65,8 @@ router.get('/mission-1/current-iteration/rearrange-participants', function (req,
   const participants = bookedParticipants(req.session.data)
   res.render(rearrangePage, {
     bookedParticipants: participants,
-    selectedParticipantIds: []
+    selectedParticipantIds: [],
+    orderUpdated: req.query._orderUpdated === '1'
   })
 })
 
@@ -96,7 +97,7 @@ router.post('/mission-1/current-iteration/rearrange-participants', function (req
   participants[second] = firstParticipant
   req.session.data.missionOneBookedOrder = participants.map(participant => participant.participantId)
   updateBookedAppointments(req.session.data, participants)
-  res.redirect('/mission-1/current-iteration/rearrange-participants')
+  res.redirect('/mission-1/current-iteration/rearrange-participants?_orderUpdated=1')
 })
 
 // Checks a { day, month, year } object has numeric values for each field, regardless of whether they form a real date

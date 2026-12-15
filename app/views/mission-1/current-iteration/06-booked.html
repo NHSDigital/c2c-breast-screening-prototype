@@ -14,7 +14,7 @@
       {% set html %}
         <p class="nhsuk-notification-banner__heading">
           {% if orderConfirmed %}
-            Participant order confirmed
+            Participant order changed
           {% else %}
             {{ data.stagedCount }} participant{% if data.stagedCount !== 1 %}s{% endif %} booked
           {% endif %}
@@ -51,7 +51,7 @@
   </div>
 
   <a class="nhsuk-button nhsuk-button--secondary" href="/mission-1/current-iteration/rearrange-participants">
-    Rearrange participant order
+    Change participant order
   </a>
 
   {% include "mission-1/current-iteration/includes/day-list.html" %}
