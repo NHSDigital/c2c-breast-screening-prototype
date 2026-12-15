@@ -9,19 +9,6 @@
 
 {% block content %}
 
-  {% if swapError %}
-    <div class="nhsuk-error-summary" data-module="nhsuk-error-summary">
-      <div role="alert">
-        <h2 class="nhsuk-error-summary__title">There is a problem</h2>
-        <div class="nhsuk-error-summary__body">
-          <ul class="nhsuk-list nhsuk-error-summary__list">
-            <li><a href="{{ '#slot-0' if bookedParticipants.length else '#swap-button' }}">{{ swapError }}</a></li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  {% endif %}
-
   <div class="nhsuk-grid-row">
     <div class="nhsuk-grid-column-full">
       {% set html %}
@@ -38,8 +25,8 @@
         type: "success"
       }) }}
       <div class="nhsuk-u-reading-width">
-        <h1 class="nhsuk-heading-m">
-          <span class="nhsuk-caption-m">{{ data.clinicId }}</span>
+        <h1 class="nhsuk-heading-l nhsuk-u-margin-bottom-3">
+          <span class="nhsuk-caption-l">{{ data.clinicId }}</span>
           {{ data.clinicName }}
         </h1>
         <div class="nhsuk-caption-m nhsuk-u-margin-bottom-3">
@@ -57,12 +44,15 @@
 
   <div class="nhsuk-grid-row">
     <div class="nhsuk-grid-column-full">
-      <h2 class="nhsuk-heading-l">
-        <span class="nhsuk-caption-l">Tuesday</span>
-        {{ data.clinicTimespan }}
+      <h2 class="nhsuk-heading-m">
+        Tuesday {{ data.clinicTimespan }}
       </h2>
     </div>
   </div>
+
+  <a class="nhsuk-button nhsuk-button--secondary" href="/mission-1/current-iteration/rearrange-participants">
+    Rearrange participant order
+  </a>
 
   {% include "mission-1/current-iteration/includes/day-list.html" %}
 

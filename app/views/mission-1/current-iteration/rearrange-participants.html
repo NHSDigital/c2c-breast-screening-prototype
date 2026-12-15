@@ -1,0 +1,41 @@
+{% extends 'layout.html' %}
+
+{% from "mission-1/current-iteration/includes/primary-navigation.html" import primaryNavigation %}
+{% block header %}
+  {{ primaryNavigation("Batches", serviceName, bsoName) }}
+{% endblock %}
+
+{% block beforeContent %}{% endblock %}
+
+{% block content %}
+  {% if swapError %}
+    <div class="nhsuk-error-summary" data-module="nhsuk-error-summary">
+      <div role="alert">
+        <h2 class="nhsuk-error-summary__title">There is a problem</h2>
+        <div class="nhsuk-error-summary__body">
+          <ul class="nhsuk-list nhsuk-error-summary__list">
+            <li><a href="{{ '#slot-0' if bookedParticipants.length else '#swap-button' }}">{{ swapError }}{% if tooManyParticipants %} Choose 2 participants to swap their slots.{% endif %}</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="nhsuk-u-reading-width">
+    <h1 class="nhsuk-heading-l nhsuk-u-margin-bottom-3">
+      <span class="nhsuk-caption-l">{{ data.clinicName }}</span>
+      Rearrange participant order
+    </h1>
+    <div class="nhsuk-caption-m nhsuk-u-margin-bottom-6">
+          {{ data.unitName }} at {{ data.locationName }}
+      </div>
+    <h2 class="nhsuk-heading-m">Tuesday {{ data.clinicTimespan }}</h2>
+  </div>
+
+  {% set rearranging = true %}
+  {% include "mission-1/current-iteration/includes/day-list.html" %}
+{% endblock %}
+
+{% block footer %}
+  {{ footer() }}
+{% endblock %}
