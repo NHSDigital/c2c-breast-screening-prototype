@@ -13,6 +13,7 @@ const { buildSessionSlots, nonBookableHandler, clearTagsHandler } = require('./s
 const isWholeNumber = str => /^\d+$/.test(str)
 
 const bookedPage = 'mission-1/current-iteration/06-booked'
+const rearrangePage = 'mission-1/current-iteration/rearrange-participants'
 
 function bookedParticipants (data) {
   const participants = Array.isArray(data.participants) ? data.participants : []
@@ -56,8 +57,16 @@ router.get('/mission-1/current-iteration/06-booked', function (req, res) {
   updateBookedAppointments(req.session.data, participants)
   res.render(bookedPage, {
     bookedParticipants: participants,
-    selectedParticipantIds: [],
     orderConfirmed: req.query._orderConfirmed === '1'
+  })
+})
+
+router.get('/mission-1/current-iteration/rearrange-participants', function (req, res) {
+  const participants = bookedParticipants(req.session.data)
+  res.render(rearrangePage, {
+    bookedParticipants: participants,
+    selectedParticipantIds: [],
+    orderUpdated: req.query._orderUpdated === '1'
   })
 })
 
@@ -65,17 +74,20 @@ router.post('/mission-1/current-iteration/confirm-participant-order', function (
   res.redirect('/mission-1/current-iteration/06-booked?_orderConfirmed=1')
 })
 
-router.post('/mission-1/current-iteration/06-booked', function (req, res) {
+router.post('/mission-1/current-iteration/rearrange-participants', function (req, res) {
   const participants = bookedParticipants(req.session.data)
   const selected = [].concat(req.body._swapParticipants || []).filter(value => value !== '_unchecked')
   const indices = selected.map(id => participants.findIndex(participant => participant.participantId === id))
 
   if (selected.length !== 2 || indices.includes(-1) || indices[0] === indices[1]) {
     updateBookedAppointments(req.session.data, participants)
-    return res.render(bookedPage, {
+    return res.render(rearrangePage, {
       bookedParticipants: participants,
       selectedParticipantIds: selected,
-      swapError: 'Select 2 participants to swap their slots'
+      swapError: selected.length > 2
+        ? 'Too many participants selected.'
+        : 'Select 2 participants to swap their slots',
+      tooManyParticipants: selected.length > 2
     })
   }
 
@@ -85,7 +97,7 @@ router.post('/mission-1/current-iteration/06-booked', function (req, res) {
   participants[second] = firstParticipant
   req.session.data.missionOneBookedOrder = participants.map(participant => participant.participantId)
   updateBookedAppointments(req.session.data, participants)
-  res.redirect('/mission-1/current-iteration/06-booked')
+  res.redirect('/mission-1/current-iteration/rearrange-participants?_orderUpdated=1')
 })
 
 // Checks a { day, month, year } object has numeric values for each field, regardless of whether they form a real date

@@ -11,7 +11,7 @@
 
   <div class="nhsuk-u-reading-width">
     <h1 class="nhsuk-heading-l">
-      Book participants
+      Check details
     </h1>
   </div>
   
@@ -96,8 +96,9 @@
       <div class="nhsuk-u-reading-width">
         <div class="nhsuk-inset-text">
           <span class="nhsuk-u-visually-hidden">Information: </span>
-          <p>Booking {{ data.stagedCount }} people into this clinic will leave {{ data.clinicCapacityAvailable - data.stagedCount }} slots available</p>
-          <p>Participants will be booked in random order. You can update this order after confirming the participants you are booking into this clinic.</p>
+          {% set remainingSlots = data.clinicCapacityAvailable - data.stagedCount %}
+          <p>Booking {{ data.stagedCount }} participants into this clinic will leave {{ remainingSlots }} slot{% if remainingSlots !== 1 %}s{% endif %} available.</p>
+          <p>Participants will be added in a random order. You will be able to change this later.</p>
         </div>
       </div>
 
